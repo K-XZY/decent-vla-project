@@ -344,6 +344,8 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .hero .hero-foot { justify-content: space-between; margin-top: 10px; gap: 12px 24px; }
 .hero .affils { margin: 0; }
 .story { padding: 0 0 8px; border-top: none; width: 100vw; margin-left: calc(50% - 50vw); }
+
+body { overflow-x: clip; }
 .st-view { position: relative; margin: 0 auto; overflow: hidden; border-radius: 12px; background: var(--bg); }
 
 .st-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 860px; transform-origin: 0 0; font-family: var(--font-sans);

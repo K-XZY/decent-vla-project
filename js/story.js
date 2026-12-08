@@ -38,7 +38,7 @@
     L.fin1 = { scale: f.R / S.R, c: [f.x, R.ys[0] + R.mid] };
     L.fin1.ss = f.D / (S.s * L.fin1.scale);
     L.star2 = { c: [f.x, R.ys[1] + R.mid], R: f.R, s: f.D };
-    L.fleg = [0, 1].map(function (i) { return [f.x - f.R - f.gap - f.lw, R.ys[i] + R.mid, f.lw, f.rowh]; });
+    L.fleg = [0, 1].map(function (i) { return [f.x - f.R - f.gap, R.ys[i] + R.mid, f.lw, f.rowh]; });
     L.rowline = [R.title[0], R.ys[1], R.line, 1];
     return L;
   }
@@ -52,12 +52,12 @@
     cols: { so101: [110, 446, 420, 30], 'so101-eval': [1000, 446, 560, 30] },
     legend: [304, 610, 992, 200],
     zoom: [304, 24, 992, 558],
-    star: { c: [630, 430], R: 340, s: 200, s0: 192, lw: 230, rowh: 40, gap: 20 }, LH: 38,
+    star: { c: [630, 430], R: 340, s: 200, s0: 192, lw: 230, rowh: 40, gap: 24 }, LH: 38,
     shift3: [295, 0],
     chart: [1000, 110, 568],
     counter: [1000, 62, 568, 40]
   }, { ys: [0, 430], mid: 239, title: [40, 14, 520], sub: 14, line: 1528,
-       fl: { x: 420, R: 170, D: 96, lw: 195, rowh: 26, gap: 10 }, grid: [605, 0, 523, 294], bars: [1148, 0, 420, 294] });
+       fl: { x: 420, R: 170, D: 96, lw: 195, rowh: 26, gap: 24 }, grid: [605, 0, 523, 294], bars: [1148, 0, 420, 294] });
   var TALL = rows({
     W: 720, H: 1900, tall: true,
     zones: { data: [0, 0, 720, 881], eval: [0, 879, 720, 1021] },
@@ -68,12 +68,12 @@
     cols: { so101: [24, 516, 328, 30], 'so101-eval': [24, 1500, 328, 30] },
     legend: [24, 880, 672, 320],
     zoom: [24, 480, 672, 378],
-    star: { c: [466, 560], R: 230, s: 134, s0: 128, lw: 200, rowh: 48, gap: 12 }, LH: 27,
+    star: { c: [466, 560], R: 230, s: 134, s0: 128, lw: 200, rowh: 48, gap: 32 }, LH: 27,
     shift3: [0, 320],
     chart: [24, 950, 672],
     counter: [24, 905, 672, 40]
   }, { ys: [0, 950], mid: 300, title: [24, 14, 672], sub: 590, line: 672,
-       fl: { x: 516, R: 180, D: 100, lw: 280, rowh: 38, gap: 10 }, grid: [24, 0, 328, 184.5], bars: [368, 0, 328, 302] });
+       fl: { x: 516, R: 180, D: 100, lw: 280, rowh: 38, gap: 32 }, grid: [24, 0, 328, 184.5], bars: [368, 0, 328, 302] });
   // phone: the grid and bars sit below the flower, centred on a second line
   [0, 1].forEach(function (i) {
     var y = [0, 950][i] + 630, k = i ? 'so101-eval' : 'libero-eval';
@@ -107,12 +107,13 @@
   }
   // curvature runs linearly from flat (the rectangle) to the wedge's
   function radius(rFinal, k) { return 1 / (k / rFinal + (1 - k) / 1e5); }
-  // Polar tiling of one sector: the annulus is split at its mid-radius into two bands, each band into equal angular
+  // Polar tiling of one sector: the annulus is split into two bands (at 'split' of its width; 0.55 and 0.5 cover the
+  // most, measured), each band into equal angular
   // cells (inner, outer counts per ring). Each cell holds one upright tile of aspect asp (w / h), as large as fits with
-  // only its corners (22% of each side) allowed to cross the cell's edges, gaps TG wide between neighbours.
-  var TG = 2.5;
-  function fitTiles(S, n, k, cells, asp) {
-    var R = S.R, r = R * RIN, m = (R + r) / 2, h = Math.PI / n, c = mid(n, k), out = [];
+  // only its corners (30% of each side) allowed to cross the cell's edges, gaps TG wide between neighbours.
+  function fitTiles(S, n, k, cells, asp, split) {
+    var TG = S.R > 250 ? 2.5 : 1.5;                                 // gap between tiles, about 2.5 px on screen at 1440
+    var R = S.R, r = R * RIN, m = r + (R - r) * split, h = Math.PI / n, c = mid(n, k), out = [];
     var edge0 = c - h, span = 2 * h;
     [[r, m, cells[0]], [m, R, cells[1]]].forEach(function (b, bi) {
       for (var j = 0; j < b[2]; j++) {
@@ -129,7 +130,7 @@
         };
         var fits = function (cx, cy, wd) {
           var ht = wd / asp;
-          for (var e = 0; e < 4; e++) for (var f = 0.22; f <= 0.781; f += 0.07) {
+          for (var e = 0; e < 4; e++) for (var f = 0.3; f <= 0.701; f += 0.05) {
             var x = [cx - wd / 2 + f * wd, cx + wd / 2, cx + wd / 2 - f * wd, cx - wd / 2][e];
             var y = [cy - ht / 2, cy - ht / 2 + f * ht, cy + ht / 2, cy + ht / 2 - f * ht][e];
             if (!inside(x, y)) return false;
@@ -155,6 +156,16 @@
     var go = function () { if (!cv._live) cv._el._tiles.forEach(function (t) {
       cv._cx.drawImage(im, t.r[0] * im.naturalWidth, t.r[1] * im.naturalHeight, t.r[2] * im.naturalWidth, t.r[3] * im.naturalHeight, t.d[0], t.d[1], t.d[2], t.d[3]); }); };
     if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go);
+  }
+  // the band split that covers most of this sector (sectors face different ways, so upright tiles fit differently)
+  function bestTiles(S, n, k) {
+    var best = null, area = -1;
+    [0.5, 0.55, 0.6].concat(n > 4 ? [] : [0.45]).forEach(function (sp) {
+      var t = fitTiles(S, n, k, n > 4 ? [1, 2] : [3, 5], n > 4 ? 1 : 120 / 104, sp), a = 0;
+      t.forEach(function (b) { a += b[2] * b[3]; });
+      if (a > area) { area = a; best = t; }
+    });
+    return best;
   }
   // rects: for the LIBERO ring, each client's rectangle in the scene-2 grid ([cx, cy, w, h], cluster coordinates)
   function layoutRing(st, cl, S, n, rects) {
@@ -185,7 +196,7 @@
       // sector's scene-4 size
       var cv = el.querySelector('.st-tiles'), first = +cv.getAttribute('data-first'), pr = 1.5 * sf;
       px(cv, [0, 0, T, T]); cv.width = cv.height = Math.round(T * pr);
-      el._tiles = fitTiles(S, n, k, n > 4 ? [1, 2] : [3, 5], n > 4 ? 1 : 4 / 3).map(function (b, j) {
+      el._tiles = bestTiles(S, n, k).map(function (b, j) {
         var p = loc([b[0], b[1]]), i = first + j;
         return { r: [(i % 6) / 6, Math.floor(i / 6) / 4, 1 / 6, 1 / 4],
                  d: [(p[0] - b[2] / sf / 2) * pr, (p[1] - b[3] / sf / 2) * pr, b[2] * 1.5, b[3] * 1.5] };
@@ -198,7 +209,7 @@
         gc.style.backgroundSize = '200% 400%';
         gc.style.backgroundPosition = (k % 2) * 100 + '% ' + (Math.floor(k / 2) * 100 / 3) + '%';
       }
-      el._m = { A: w.A, T: T, sf: sf, W: W, Q0: Q0, ro: w.R / sf, ri: w.r / sf, rect: rect };
+      el._m = { A: w.A, T: T, sf: sf, W: W, Q0: Q0, ro: w.R / sf, ri: w.r / sf, rect: rect, O: loc(S.c) };
       el.style.clipPath = "path('" + shapeD(W, w.R / sf, w.r / sf) + "')";
       rims[k].setAttribute('d', shapeD(w.P, w.R, w.r));
     });
@@ -209,7 +220,11 @@
     if (!m.Q0) return { Q: m.W, ro: m.ro, ri: m.ri };
     return { Q: m.W.map(function (p, j) { return [lerp(m.Q0[j][0], p[0], k), lerp(m.Q0[j][1], p[1], k)]; }), ro: radius(m.ro, k), ri: radius(m.ri, k) };
   }
-  function legendBox(el, x, cy, lw, rowh, n) { px(el, [x, cy - n * rowh / 2, lw, n * rowh]); el.style.setProperty('--rh', rowh + 'px'); }
+  // legends hug the ring: their right edge sits 'gap' left of the ring, whatever the text width
+  function legendBox(el, right, cy, W, rowh, n) {
+    px(el, [0, cy - n * rowh / 2]); el.style.left = 'auto'; el.style.right = (W - right) + 'px'; el.style.width = 'max-content';
+    el.style.height = n * rowh + 'px'; el.style.setProperty('--rh', rowh + 'px');
+  }
 
   // the larger of an element's two rects is its layout box; both states are reached by translate + scale <= 1
   function big(a, b) { return !b || a[2] >= b[2] ? a : b; }
@@ -233,9 +248,9 @@
     layoutRing(st, q('#st-c1'), L.star, 8, rects);
     layoutRing(st, q('#st-c2'), L.star2, 3, null);
     var S = L.star;
-    legendBox(q('#st-c1 .st-rleg'), S.c[0] - S.R - S.gap - S.lw, S.c[1], S.lw, S.rowh, 8);
-    legendBox(q('#st-fleg1'), L.fleg[0][0], L.fleg[0][1], L.fleg[0][2], L.fleg[0][3], 8);
-    legendBox(q('#st-fleg2'), L.fleg[1][0], L.fleg[1][1], L.fleg[1][2], L.fleg[1][3], 3);
+    legendBox(q('#st-c1 .st-rleg'), S.c[0] - S.R - S.gap, S.c[1], L.W, S.rowh, 8);
+    legendBox(q('#st-fleg1'), L.fleg[0][0], L.fleg[0][1], L.W, L.fleg[0][3], 8);
+    legendBox(q('#st-fleg2'), L.fleg[1][0], L.fleg[1][1], L.W, L.fleg[1][3], 3);
     px(q('.st-chart'), L.chart);
     px(q('.st-counter'), L.counter);
     Object.keys(L.heads).forEach(function (k) { px(q('#st-' + k), L.heads[k]); });
