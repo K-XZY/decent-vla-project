@@ -256,6 +256,7 @@ td.hl, th.hl { background: rgba(255, 255, 255, 0.06); }
 .fig .fx-axlabel { font-size: 13.5px; fill: var(--ink-3); }
 .fig .fx-lab { font-size: 13.5px; font-weight: 600; }
 .fig .fx-val { font-size: 12px; fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+.fig .fx-halo { stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
 
 
 .code-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 22px; }
@@ -399,8 +400,10 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .st-model b { font-weight: 700; color: var(--ink); font-size: 46px; line-height: 1.1; white-space: nowrap; }
 #st-c1 .st-model b { font-size: 30px; line-height: 38px; font-weight: 600; }
 
-.st-sec { overflow: hidden; opacity: 0; background: var(--bg-2); transform-origin: 50% 50%; }
-.st-sec canvas { position: absolute; left: 0; top: 0; background-repeat: no-repeat; }
+.st-sec { overflow: hidden; opacity: 0; background: var(--bg); transform-origin: 50% 50%; }
+.st-sec canvas { position: absolute; display: block; background-repeat: no-repeat; transform-origin: 50% 50%; }
+.st-tiles { opacity: 0; }
+#st-c2 .st-tiles { opacity: 1; }
 .st-src { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
 .st-rim { left: 0; top: 0; overflow: visible; pointer-events: none; }
 .st-rimp { fill: none; stroke: var(--cc); stroke-width: 2.5; opacity: 0; }
@@ -410,9 +413,9 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .st-rleg b, .st-fleg b { font-weight: 600; color: var(--ink); }
 .st-rleg span, .st-fleg span { color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; }
 .st-rleg { font-size: 20px; }
-.st-fleg { font-size: 14px; }
+.st-fleg { font-size: 19px; }
 .st-tall .st-rleg { font-size: 19px; }
-.st-tall .st-fleg { font-size: 19px; }
+.st-tall .st-fleg { font-size: 25px; }
 .st-model b.st-m1, .st-model b.st-m2, .st-model b.st-m3 { color: var(--mc); }
 #st-c2 .st-model b { font-size: 34px; }
 

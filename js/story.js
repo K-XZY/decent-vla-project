@@ -57,7 +57,7 @@
     chart: [1000, 110, 568],
     counter: [1000, 62, 568, 40]
   }, { ys: [0, 430], mid: 239, title: [40, 14, 520], sub: 14, line: 1528,
-       fl: { x: 395, R: 180, D: 100, lw: 165, rowh: 30, gap: 10 }, grid: [595, 0, 533, 300], bars: [1148, 0, 420, 300] });
+       fl: { x: 420, R: 170, D: 96, lw: 195, rowh: 26, gap: 10 }, grid: [605, 0, 523, 294], bars: [1148, 0, 420, 294] });
   var TALL = rows({
     W: 720, H: 1900, tall: true,
     zones: { data: [0, 0, 720, 881], eval: [0, 879, 720, 1021] },
@@ -73,7 +73,7 @@
     chart: [24, 950, 672],
     counter: [24, 905, 672, 40]
   }, { ys: [0, 950], mid: 300, title: [24, 14, 672], sub: 590, line: 672,
-       fl: { x: 466, R: 230, D: 128, lw: 200, rowh: 44, gap: 12 }, grid: [24, 0, 328, 184.5], bars: [368, 0, 328, 302] });
+       fl: { x: 516, R: 180, D: 100, lw: 280, rowh: 38, gap: 10 }, grid: [24, 0, 328, 184.5], bars: [368, 0, 328, 302] });
   // phone: the grid and bars sit below the flower, centred on a second line
   [0, 1].forEach(function (i) {
     var y = [0, 950][i] + 630, k = i ? 'so101-eval' : 'libero-eval';
@@ -107,6 +107,55 @@
   }
   // curvature runs linearly from flat (the rectangle) to the wedge's
   function radius(rFinal, k) { return 1 / (k / rFinal + (1 - k) / 1e5); }
+  // Polar tiling of one sector: the annulus is split at its mid-radius into two bands, each band into equal angular
+  // cells (inner, outer counts per ring). Each cell holds one upright tile of aspect asp (w / h), as large as fits with
+  // only its corners (22% of each side) allowed to cross the cell's edges, gaps TG wide between neighbours.
+  var TG = 2.5;
+  function fitTiles(S, n, k, cells, asp) {
+    var R = S.R, r = R * RIN, m = (R + r) / 2, h = Math.PI / n, c = mid(n, k), out = [];
+    var edge0 = c - h, span = 2 * h;
+    [[r, m, cells[0]], [m, R, cells[1]]].forEach(function (b, bi) {
+      for (var j = 0; j < b[2]; j++) {
+        var a1 = edge0 + span * j / b[2], a2 = edge0 + span * (j + 1) / b[2];
+        var g1 = j === 0 ? GAP / 2 + TG : TG / 2, g2 = j === b[2] - 1 ? GAP / 2 + TG : TG / 2;
+        var rin = b[0] + (bi ? TG / 2 : TG), rout = b[1] - (bi ? TG : TG / 2);
+        var inside = function (x, y) {
+          var dx = x - S.c[0], dy = y - S.c[1], rad = Math.hypot(dx, dy);
+          if (rad < rin || rad > rout) return false;
+          var a = Math.atan2(dy, dx), d1 = a - a1, d2 = a2 - a;
+          while (d1 < -Math.PI) d1 += 2 * Math.PI; while (d1 > Math.PI) d1 -= 2 * Math.PI;
+          while (d2 < -Math.PI) d2 += 2 * Math.PI; while (d2 > Math.PI) d2 -= 2 * Math.PI;
+          return d1 > 0 && d2 > 0 && rad * Math.sin(Math.min(d1, Math.PI / 2)) >= g1 && rad * Math.sin(Math.min(d2, Math.PI / 2)) >= g2;
+        };
+        var fits = function (cx, cy, wd) {
+          var ht = wd / asp;
+          for (var e = 0; e < 4; e++) for (var f = 0.22; f <= 0.781; f += 0.07) {
+            var x = [cx - wd / 2 + f * wd, cx + wd / 2, cx + wd / 2 - f * wd, cx - wd / 2][e];
+            var y = [cy - ht / 2, cy - ht / 2 + f * ht, cy + ht / 2, cy + ht / 2 - f * ht][e];
+            if (!inside(x, y)) return false;
+          }
+          return inside(cx, cy);
+        };
+        var best = null, am = (a1 + a2) / 2, rm = (rin + rout) / 2;
+        for (var u = -5; u <= 5; u++) for (var v = -5; v <= 5; v++) {
+          var p = pol(S, rm + v * (rout - rin) / 20, am + u * (a2 - a1) / 20), lo = 0, hi = 2 * (rout - rin) * Math.max(1, asp);
+          for (var it = 0; it < 18; it++) { var md = (lo + hi) / 2; if (fits(p[0], p[1], md)) lo = md; else hi = md; }
+          if (!best || lo > best[2]) best = [p[0], p[1], lo];
+        }
+        out.push([best[0], best[1], best[2], best[2] / asp]);
+      }
+    });
+    return out;
+  }
+  // until its video has a frame, a tile canvas shows the atlas poster
+  var posters = {};
+  function drawPoster(cv) {
+    var u = cv.getAttribute('data-poster'), im = posters[u];
+    if (!im) { im = posters[u] = new Image(); im.src = u; }
+    var go = function () { if (!cv._live) cv._el._tiles.forEach(function (t) {
+      cv._cx.drawImage(im, t.r[0] * im.naturalWidth, t.r[1] * im.naturalHeight, t.r[2] * im.naturalWidth, t.r[3] * im.naturalHeight, t.d[0], t.d[1], t.d[2], t.d[3]); }); };
+    if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go);
+  }
   // rects: for the LIBERO ring, each client's rectangle in the scene-2 grid ([cx, cy, w, h], cluster coordinates)
   function layoutRing(st, cl, S, n, rects) {
     var L = st._L, rim = cl.querySelector('.st-rim'), rims = cl.querySelectorAll('.st-rimp');
@@ -132,11 +181,23 @@
         }
       }
       px(el, [w.A[0] - T / 2, w.A[1] - T / 2, T, T]);
-      var cv = el.querySelector('canvas'), slot = +el.getAttribute('data-slot');
-      cv.style.width = cv.style.height = T + 'px';
-      var nc = n > 4 ? 4 : 2;                                       // tiles per row in the ring's clip mosaic
-      cv.style.backgroundSize = (nc * 100) + '% 200%';
-      cv.style.backgroundPosition = (slot % nc) / (nc - 1) * 100 + '% ' + Math.floor(slot / nc) * 100 + '%';
+      // all of a sector's tiles share one canvas (fewer layers to upload per video frame); pixels at 1.5x the
+      // sector's scene-4 size
+      var cv = el.querySelector('.st-tiles'), first = +cv.getAttribute('data-first'), pr = 1.5 * sf;
+      px(cv, [0, 0, T, T]); cv.width = cv.height = Math.round(T * pr);
+      el._tiles = fitTiles(S, n, k, n > 4 ? [1, 2] : [3, 5], n > 4 ? 1 : 4 / 3).map(function (b, j) {
+        var p = loc([b[0], b[1]]), i = first + j;
+        return { r: [(i % 6) / 6, Math.floor(i / 6) / 4, 1 / 6, 1 / 4],
+                 d: [(p[0] - b[2] / sf / 2) * pr, (p[1] - b[3] / sf / 2) * pr, b[2] * 1.5, b[3] * 1.5] };
+      });
+      cv._cx = cv.getContext('2d'); cv._el = el;
+      drawPoster(cv);
+      var gc = el.querySelector('.st-gc');
+      if (gc && rect) {                                              // the client's rectangle in the scene-2 grid
+        px(gc, [T / 2 - rect[2] / 2, T / 2 - rect[3] / 2, rect[2], rect[3]]);
+        gc.style.backgroundSize = '200% 400%';
+        gc.style.backgroundPosition = (k % 2) * 100 + '% ' + (Math.floor(k / 2) * 100 / 3) + '%';
+      }
       el._m = { A: w.A, T: T, sf: sf, W: W, Q0: Q0, ro: w.R / sf, ri: w.r / sf, rect: rect };
       el.style.clipPath = "path('" + shapeD(W, w.R / sf, w.r / sf) + "')";
       rims[k].setAttribute('d', shapeD(w.P, w.R, w.r));
@@ -179,6 +240,11 @@
     px(q('.st-counter'), L.counter);
     Object.keys(L.heads).forEach(function (k) { px(q('#st-' + k), L.heads[k]); });
     Object.keys(L.bars).forEach(function (k) { px(q('#st-' + k), L.bars[k]); });
+    // the bars header sits the same distance above the first bar group in both rows (the SO-101 block is shorter
+    // and centred on the row, so its header moves down with it)
+    var top = function (n) { var b = q('#st-bars' + n); return L.bars['bars' + n][1] + b.firstElementChild.offsetTop; };
+    var d = top(1) - L.heads['r1-bars'][1];
+    if (d > 0) px(q('#st-r2-bars'), [L.heads['r2-bars'][0], top(2) - d, L.heads['r2-bars'][2]]);
     px(q('.st-rowline'), L.rowline);
   }
 
@@ -241,6 +307,9 @@
       set(rims[i], 'd', "path('" + shapeD(gq, sh.ro * g, sh.ri * g) + "')");
       var a = fade(t, 5.7, 5.95);
       op(el, a); op(rims[i], a);
+      op(el.querySelector('.st-gc'), 1 - clamp((k - 0.3) / 0.4));
+      var ti = clamp((k - 0.4) / 0.45), tc = el.querySelector('.st-tiles');
+      op(tc, ti); set(tc, 'transform', 'scale(' + lerp(0.9, 1, ti * ti * (3 - 2 * ti)).toFixed(4) + ')');
     });
     op(c1.querySelector('.st-rleg'), fade(t, 6.9, 7.3) * (1 - fade(u, 11.5, 11.8)));
     var srv = c1.querySelector('.st-server'), sa = fade(t, 6.5, 6.9);
@@ -356,8 +425,8 @@
   // Clips of hidden grids are paused only once fully faded out, and restarted while still invisible.
   var groups = [
     { vids: stage.querySelectorAll('#st-so101 video'), on: function (t) { return t < 3.2; } },
-    { vids: stage.querySelectorAll('#st-libero video'), on: function (t) { return t < 6.0; } },
-    { vids: stage.querySelectorAll('#st-c1 video'), on: function (t) { return t > 5.4 && t < T5 + 0.8 || t >= T5 + 2.0; } },
+    { vids: stage.querySelectorAll('#st-libero video'), on: function (t) { return t < 7.1; } },
+    { vids: stage.querySelectorAll('#st-c1 video'), on: function (t) { return t > 6.0 && t < T5 + 0.8 || t >= T5 + 2.0; } },
     { vids: stage.querySelectorAll('#st-c2 video'), on: function (t) { return t >= T5; } },
     { vids: stage.querySelectorAll('#st-libero-eval video, #st-so101-eval video'), on: function (t) { return t < 3.2 || t >= T5 + 0.3; } }
   ];
@@ -433,7 +502,8 @@
     var box0 = root.querySelector('.st-thumbs');
     [2.7, 5.9, 8.2, 14.3].forEach(function (tt) {
       var box = document.createElement('div'); box.className = 'st-thumb';
-      var c = stage.cloneNode(true);
+      var c = stage.cloneNode(true), cs = stage.querySelectorAll('canvas');
+      c.querySelectorAll('canvas').forEach(function (cc, i) { if (cs[i].width) cc.getContext('2d').drawImage(cs[i], 0, 0); });
       c.querySelectorAll('video').forEach(function (v) {
         var img = document.createElement('img'); img.src = v.getAttribute('poster'); img.alt = '';
         img.setAttribute('style', v.getAttribute('style') || '');
@@ -475,23 +545,29 @@
     v.addEventListener('seeked', paint); v.addEventListener('loadeddata', paint);
   });
 
-  // Ring sectors share one decoder per clip mosaic: each sector's canvas copies its tile from the source video
-  // on every new video frame, so eleven sectors cost two decoders instead of eleven.
-  stage.querySelectorAll('.st-cluster .st-src').forEach(function (v) {
-    var outs = [].map.call(stage.querySelectorAll('.st-sec[data-src="' + v.getAttribute('data-id') + '"]'), function (el) {
-      return { cx: el.querySelector('canvas').getContext('2d'), slot: +el.getAttribute('data-slot') };
-    });
+  // Ring tiles share one decoder per ring: each tile's canvas copies its cell of the ring's atlas video on every new
+  // frame (atlas: 6 x 4 tiles). During the grid-to-ring morph each LIBERO sector also shows its client's rectangle of
+  // the scene-2 grid, copied from that grid's video.
+  function painter(v, outs) {
     function paint() {
       if (v.readyState >= 2) {
-        var h = v.videoHeight / 2, nc = Math.round(v.videoWidth / h);
-        outs.forEach(function (o) { o.cx.drawImage(v, (o.slot % nc) * h, Math.floor(o.slot / nc) * h, h, h, 0, 0, 180, 180); });
+        var W = v.videoWidth, H = v.videoHeight;
+        outs.forEach(function (o) {
+          if (o.cv) { o.cv._live = 1; o.cv._el._tiles.forEach(function (t) { o.cv._cx.drawImage(v, t.r[0] * W, t.r[1] * H, t.r[2] * W, t.r[3] * H, t.d[0], t.d[1], t.d[2], t.d[3]); }); }
+          else o.cx.drawImage(v, o.r[0] * W, o.r[1] * H, o.r[2] * W, o.r[3] * H, 0, 0, o.w, o.h);
+        });
       }
       if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(paint);
     }
-    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(paint);
-    else v.addEventListener('timeupdate', paint);
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(paint); else v.addEventListener('timeupdate', paint);
     v.addEventListener('seeked', paint); v.addEventListener('loadeddata', paint);
+  }
+  stage.querySelectorAll('.st-cluster .st-src').forEach(function (v) {
+    painter(v, [].map.call(stage.querySelectorAll('.st-tiles[data-src="' + v.getAttribute('data-id') + '"]'), function (c) { return { cv: c }; }));
   });
+  painter(stage.querySelector('#st-libero video'), [].map.call(stage.querySelectorAll('.st-gc'), function (c, k) {
+    return { cx: c.getContext('2d'), r: [(k % 2) / 2, Math.floor(k / 2) / 4, 1 / 2, 1 / 4], w: c.width, h: c.height };
+  }));
 
   // every poster is decoded before the clock starts, so no tile is ever blank; clips get a short grace to start
   function ready() {
