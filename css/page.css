@@ -354,6 +354,8 @@ body { overflow-x: clip; }
 .st-stage > *, .st-cluster > * { position: absolute; margin: 0; }
 
 .st-grid, .st-cluster, .st-sec, .st-tok, .st-reveal, .st-reveal-in, .st-server, .st-model b, .st-brow s { will-change: transform, opacity; }
+.st-still .st-grid, .st-still .st-cluster, .st-still .st-sec, .st-still .st-tok, .st-still .st-reveal, .st-still .st-reveal-in,
+.st-still .st-server, .st-still .st-model b, .st-still .st-brow s { will-change: auto; }
 .st-zone-data { background: var(--zone-data); }
 .st-zone-eval { background: var(--zone-eval); }
 #st-libero, #st-libero-eval, #st-so101-eval, .st-cluster { transform-origin: 0 0; }

@@ -154,7 +154,7 @@
     var u = cv.getAttribute('data-poster'), im = posters[u];
     if (!im) { im = posters[u] = new Image(); im.src = u; }
     var go = function () { if (!cv._live) cv._el._tiles.forEach(function (t) {
-      cv._cx.drawImage(im, t.r[0] * im.naturalWidth, t.r[1] * im.naturalHeight, t.r[2] * im.naturalWidth, t.r[3] * im.naturalHeight, t.d[0], t.d[1], t.d[2], t.d[3]); }); };
+      cv._cx.drawImage(im, t.s[0], t.s[1], t.s[2], t.s[3], t.d[0], t.d[1], t.d[2], t.d[3]); }); };
     if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go);
   }
   // the band split that covers most of this sector (sectors face different ways, so upright tiles fit differently)
@@ -192,14 +192,15 @@
         }
       }
       px(el, [w.A[0] - T / 2, w.A[1] - T / 2, T, T]);
-      // all of a sector's tiles share one canvas (fewer layers to upload per video frame); pixels at 1.5x the
-      // sector's scene-4 size
-      var cv = el.querySelector('.st-tiles'), first = +cv.getAttribute('data-first'), pr = 1.5 * sf;
+      // all of a sector's tiles share one canvas (fewer layers to upload per video frame); pixels at 1.2x the
+      // sector's scene-4 size, about the atlas tiles' own resolution
+      var cv = el.querySelector('.st-tiles'), first = +cv.getAttribute('data-first'), pr = 1.2 * sf;
+      var G = cv.getAttribute('data-region').split(',').map(Number);   // this ring's 6 x 4 tiles in the atlas
       px(cv, [0, 0, T, T]); cv.width = cv.height = Math.round(T * pr);
       el._tiles = bestTiles(S, n, k).map(function (b, j) {
         var p = loc([b[0], b[1]]), i = first + j;
-        return { r: [(i % 6) / 6, Math.floor(i / 6) / 4, 1 / 6, 1 / 4],
-                 d: [(p[0] - b[2] / sf / 2) * pr, (p[1] - b[3] / sf / 2) * pr, b[2] * 1.5, b[3] * 1.5] };
+        return { s: [G[0] + (i % 6) * G[2] / 6, G[1] + Math.floor(i / 6) * G[3] / 4, G[2] / 6, G[3] / 4],
+                 d: [(p[0] - b[2] / sf / 2) * pr, (p[1] - b[3] / sf / 2) * pr, b[2] / sf * pr, b[3] / sf * pr] };
       });
       cv._cx = cv.getContext('2d'); cv._el = el;
       drawPoster(cv);
@@ -310,12 +311,12 @@
        lerp(L.shift3[0] * (1 - sh), F.c[0] - S.c[0] * F.scale, s5),
        lerp(L.shift3[1] * (1 - sh), F.c[1] - S.c[1] * F.scale, s5), lerp(1, F.scale, s5));
     var pulse = function (tt, rs, off, dur) { var p = 0; rs.forEach(function (r) { p = Math.max(p, Math.sin(Math.PI * clamp((tt - r - off) / dur))); }); return p; };
-    var np = pulse(t, ROUNDS, 0.3, 0.3), sp = pulse(t, ROUNDS, 0.8, 0.2);
+    var sp = pulse(t, ROUNDS, 0.8, 0.2);
     var c1 = q('#st-c1'), rims = c1.querySelectorAll('.st-rimp');
     // each client's outlined rectangle in the scene-2 grid becomes its wedge: clip-path, translate and scale in one move
     c1.querySelectorAll('.st-sec').forEach(function (el, i) {
       var M = el._m, k = move(t, MORPH + i * MS, MORPH + i * MS + MD), sh = morph(M, k);
-      var cx = lerp(M.rect[0], M.A[0], k), cy = lerp(M.rect[1], M.A[1], k), g = lerp(1, M.sf, k) * (1 + 0.03 * np);
+      var cx = lerp(M.rect[0], M.A[0], k), cy = lerp(M.rect[1], M.A[1], k), g = lerp(1, M.sf, k);   // no pulse: the rim's path would change every frame, which only the main thread can paint
       tr(el, cx - M.A[0], cy - M.A[1], g);
       set(el, 'clipPath', "path('" + shapeD(sh.Q, sh.ro, sh.ri) + "')");
       var gq = sh.Q.map(function (p) { return [cx + (p[0] - M.T / 2) * g, cy + (p[1] - M.T / 2) * g]; });
@@ -439,21 +440,29 @@
 
   // Clips of hidden grids are paused only once fully faded out, and restarted while still invisible.
   var groups = [
-    { vids: stage.querySelectorAll('#st-so101 video'), on: function (t) { return t < 3.2; } },
-    { vids: stage.querySelectorAll('#st-libero video'), on: function (t) { return t < 7.1; } },
-    { vids: stage.querySelectorAll('#st-c1 video'), on: function (t) { return t > 6.0 && t < T5 + 0.8 || t >= T5 + 2.0; } },
-    { vids: stage.querySelectorAll('#st-c2 video'), on: function (t) { return t >= T5; } },
-    { vids: stage.querySelectorAll('#st-libero-eval video, #st-so101-eval video'), on: function (t) { return t < 3.2 || t >= T5 + 0.3; } }
+    { vids: stage.querySelectorAll('#st-gw'), on: function (t) { return t < 7.1; } },                    // demonstration grids
+    { vids: stage.querySelectorAll('#st-ge'), on: function (t) { return t < 3.2 || t >= T5 + 0.3; } },   // evaluation grids
+    { vids: stage.querySelectorAll('#st-hr'), on: function (t) { return t > 5.6; } }                     // ring tiles
   ];
-  // Pause every stage clip while the stage is off screen or the tab is hidden, so an open page costs no CPU.
+  // Pause every stage clip while the stage is off screen or the tab is hidden, so an open page costs no CPU. Once the
+  // story has ended (or is paused) the clips loop for at most LOOP_MS, then hold their frame; scrolling the stage back
+  // into view or clicking it plays them again.
+  var LOOP_MS = 20000, liveUntil = 0, liveTimer = 0;
   var stageSeen = true, lastT = 0;
-  function seen() { return stageSeen && !document.hidden; }
+  function seen() { return stageSeen && !document.hidden && (playing || Date.now() < liveUntil); }
+  function wake() {
+    liveUntil = Date.now() + LOOP_MS; clearTimeout(liveTimer);
+    liveTimer = setTimeout(function () { videos(lastT); stage.classList.add('st-idle'); }, LOOP_MS + 50);
+    stage.classList.remove('st-idle'); videos(lastT);
+  }
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (es) {
-      stageSeen = es[es.length - 1].isIntersecting; videos(lastT);
+      var was = stageSeen; stageSeen = es[es.length - 1].isIntersecting;
+      if (stageSeen && !was) wake(); else videos(lastT);
     }).observe(stage);
   }
-  document.addEventListener('visibilitychange', function () { videos(lastT); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); else videos(lastT); });
+  stage.addEventListener('click', wake);
   function videos(t) {
     lastT = t;
     groups.forEach(function (g) {
@@ -477,23 +486,24 @@
       cap.classList.remove('in'); void cap.offsetWidth; cap.classList.add('in');
       dots.forEach(function (d, i) { d.setAttribute('aria-current', i === s ? 'step' : 'false'); });
     }
+    stage.classList.toggle('st-still', !playing);              // no animation runs: let the compositor drop its layers
     pauseBtn.textContent = playing ? 'Pause' : 'Play';
     pauseBtn.disabled = t >= END && !playing;
   }
   function tick() {
     if (!playing) return;
     var t = now();
-    if (t >= END) { playing = false; ui(END); return; }
+    if (t >= END) { playing = false; wake(); ui(END); return; }
     ui(t);
     requestAnimationFrame(tick);
   }
   function play() {
     if (now() >= END) seekTo(0);
-    playing = true;
+    playing = true; stage.classList.remove('st-idle');
     anims.forEach(function (a) { a.play(); });
     requestAnimationFrame(tick);
   }
-  function stop() { playing = false; anims.forEach(function (a) { a.pause(); }); ui(now()); }
+  function stop() { playing = false; anims.forEach(function (a) { a.pause(); }); wake(); ui(now()); }
   pauseBtn.addEventListener('click', function () { if (playing) stop(); else play(); });
   replayBtn.addEventListener('click', function () { seekTo(0); play(); });
   dots.forEach(function (d, i) { d.addEventListener('click', function () { seekTo(SCENES[i]); play(); }); });
@@ -529,6 +539,7 @@
       var box = document.createElement('div'); box.className = 'st-thumb';
       var c = stage.cloneNode(true), cs = stage.querySelectorAll('canvas');
       c.querySelectorAll('canvas').forEach(function (cc, i) { if (cs[i].width) cc.getContext('2d').drawImage(cs[i], 0, 0); });
+      c.querySelectorAll('video.st-src').forEach(function (v) { v.parentNode.removeChild(v); });
       c.querySelectorAll('video').forEach(function (v) {
         var img = document.createElement('img'); img.src = v.getAttribute('poster'); img.alt = '';
         img.setAttribute('style', v.getAttribute('style') || '');
@@ -549,55 +560,42 @@
   }
   fit();
   ui(0);
-  // Every visible clip is drawn on a canvas from a hidden source video. Chrome on macOS drops the whole page to about
-  // 15 frames per second while two or more visible <video> elements play; canvases avoid that (measured, Dec 2026).
-  stage.querySelectorAll('.st-grid > video').forEach(function (v) {
-    var c = document.createElement('canvas'), cx = c.getContext('2d');
-    c.width = 640; c.height = 360;
-    c.setAttribute('style', v.getAttribute('style') || '');
-    if (v.getAttribute('aria-label')) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', v.getAttribute('aria-label')); }
-    else c.setAttribute('aria-hidden', 'true');
-    v.parentNode.insertBefore(c, v);
-    v.classList.add('st-src'); v.setAttribute('aria-hidden', 'true'); v.removeAttribute('aria-label');
-    function paint() {
-      if (v.readyState >= 2) {
-        if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
-        cx.drawImage(v, 0, 0, c.width, c.height);
+  // Every clip is drawn on a canvas from one of three hidden atlas videos (tools/build_hero_atlases.py): #st-gw holds
+  // the demonstration grids, #st-ge the evaluation grids, #st-hr the ring tiles. Canvases repaint only when their atlas
+  // has a new frame (rVFC) and only while they can be seen, so a paused atlas costs nothing. Two decoders at most; and Chrome on macOS drops the page to about 15 fps while two or
+  // more visible <video> elements play, which canvases avoid.
+  stage.querySelectorAll('.st-src').forEach(function (v) {
+    var outs = [].map.call(stage.querySelectorAll('canvas[data-src="' + v.getAttribute('data-id') + '"]'), function (c) {
+      var g = c.getAttribute('data-region').split(',').map(Number), o = { c: c, cx: c.getContext('2d'), g: g };
+      var id = (c.closest('[id]') || {}).id;                  // when this canvas can be seen (story time)
+      o.live = c.classList.contains('st-gc') ? function (t) { return t > 5.6 && t < 7.1; }
+        : id === 'st-libero' ? function (t) { return t < 7.1; }
+        : id === 'st-so101' ? function (t) { return t < 3.3; }
+        : id === 'st-libero-eval' || id === 'st-so101-eval' ? function (t) { return t < 3.3 || t >= T5; }
+        : c.closest('#st-c2') ? function (t) { return t >= T5; }
+        : function (t) { return t > 5.6; };
+      if (c.classList.contains('st-gc')) {                 // a LIBERO client's rectangle of the scene-2 grid
+        var k = [].indexOf.call(stage.querySelectorAll('.st-gc'), c);
+        o.g = [g[0] + (k % 2) * g[2] / 2, g[1] + Math.floor(k / 2) * g[3] / 4, g[2] / 2, g[3] / 4];
       }
+      return o;
+    });
+    function paint() {
+      if (v.readyState >= 2) outs.forEach(function (o) {
+        if (!o.live(lastT)) return;
+        if (o.c._el) { o.c._live = 1; o.c._el._tiles.forEach(function (t) { o.cx.drawImage(v, t.s[0], t.s[1], t.s[2], t.s[3], t.d[0], t.d[1], t.d[2], t.d[3]); }); }
+        else o.cx.drawImage(v, o.g[0], o.g[1], o.g[2], o.g[3], 0, 0, o.c.width, o.c.height);
+      });
       if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(paint);
     }
     if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(paint); else v.addEventListener('timeupdate', paint);
     v.addEventListener('seeked', paint); v.addEventListener('loadeddata', paint);
   });
-
-  // Ring tiles share one decoder per ring: each tile's canvas copies its cell of the ring's atlas video on every new
-  // frame (atlas: 6 x 4 tiles). During the grid-to-ring morph each LIBERO sector also shows its client's rectangle of
-  // the scene-2 grid, copied from that grid's video.
-  function painter(v, outs) {
-    function paint() {
-      if (v.readyState >= 2) {
-        var W = v.videoWidth, H = v.videoHeight;
-        outs.forEach(function (o) {
-          if (o.cv) { o.cv._live = 1; o.cv._el._tiles.forEach(function (t) { o.cv._cx.drawImage(v, t.r[0] * W, t.r[1] * H, t.r[2] * W, t.r[3] * H, t.d[0], t.d[1], t.d[2], t.d[3]); }); }
-          else o.cx.drawImage(v, o.r[0] * W, o.r[1] * H, o.r[2] * W, o.r[3] * H, 0, 0, o.w, o.h);
-        });
-      }
-      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(paint);
-    }
-    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(paint); else v.addEventListener('timeupdate', paint);
-    v.addEventListener('seeked', paint); v.addEventListener('loadeddata', paint);
-  }
-  stage.querySelectorAll('.st-cluster .st-src').forEach(function (v) {
-    painter(v, [].map.call(stage.querySelectorAll('.st-tiles[data-src="' + v.getAttribute('data-id') + '"]'), function (c) { return { cv: c }; }));
-  });
-  painter(stage.querySelector('#st-libero video'), [].map.call(stage.querySelectorAll('.st-gc'), function (c, k) {
-    return { cx: c.getContext('2d'), r: [(k % 2) / 2, Math.floor(k / 2) / 4, 1 / 2, 1 / 4], w: c.width, h: c.height };
-  }));
 
   // every poster is decoded before the clock starts, so no tile is ever blank; clips get a short grace to start
   function ready() {
     var urls = {};
-    stage.querySelectorAll('video').forEach(function (v) { urls[v.getAttribute('poster')] = 1; });
+    stage.querySelectorAll('video, canvas[data-poster]').forEach(function (v) { urls[v.getAttribute(v.tagName === 'VIDEO' ? 'poster' : 'data-poster')] = 1; });
     var posters = Object.keys(urls).map(function (u) {
       var im = new Image(); im.src = u;
       return (im.decode ? im.decode() : Promise.resolve()).catch(function () {});

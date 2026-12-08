@@ -14,12 +14,32 @@ document.querySelectorAll('[data-copy]').forEach(function (btn) {
   });
 });
 
-// Reduced motion: hold every looping clip on its poster frame.
-if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  document.querySelectorAll('video[autoplay]').forEach(function (v) {
-    v.removeAttribute('autoplay'); v.pause();
-  });
-}
+// Looping clips outside the hero (js/story.js runs its own): each plays only while it is on screen and the tab is
+// visible, for at most LOOP_MS at a time, then holds its current frame; scrolling it back into view or clicking it
+// plays it again. Under reduced motion every clip holds its poster frame.
+(function () {
+  var LOOP_MS = 20000;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var vids = Array.prototype.slice.call(document.querySelectorAll('video[autoplay]')).filter(function (v) { return !v.closest('#story'); });
+  vids.forEach(function (v) { v.removeAttribute('autoplay'); v.pause(); v._seen = false; v._until = 0; });
+  if (reduce || !vids.length) return;
+  function sync(v) {
+    var on = v._seen && !document.hidden && Date.now() < v._until;
+    if (on && v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    else if (!on && !v.paused) v.pause();
+    clearTimeout(v._t);
+    if (on) v._t = setTimeout(function () { sync(v); }, v._until - Date.now() + 50);
+  }
+  function wake(v) { v._until = Date.now() + LOOP_MS; sync(v); }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { var v = e.target, was = v._seen; v._seen = e.isIntersecting; if (v._seen && !was) wake(v); else sync(v); });
+    });
+    vids.forEach(function (v) { io.observe(v); });
+  } else vids.forEach(function (v) { v._seen = true; wake(v); });
+  vids.forEach(function (v) { v.addEventListener('click', function () { wake(v); }); });
+  document.addEventListener('visibilitychange', function () { vids.forEach(function (v) { if (!document.hidden) wake(v); else sync(v); }); });
+})();
 
 // Results explorer: a vertical tab list. One question is selected at a time; the URL hash
 // names it, so links such as #q-shift open that question. Older section anchors map here too.
