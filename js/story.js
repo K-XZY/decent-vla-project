@@ -107,6 +107,46 @@
   }
   // curvature runs linearly from flat (the rectangle) to the wedge's
   function radius(rFinal, k) { return 1 / (k / rFinal + (1 - k) / 1e5); }
+  // Polar tiling of one sector: the annulus is split at its mid-radius into two bands, each band into equal angular
+  // cells (inner, outer counts per ring). Each cell holds one upright tile of aspect asp (w / h), as large as fits with
+  // only its corners (15% of each side) allowed to cross the cell's edges, gaps TG wide between neighbours.
+  var TG = 2.5;
+  function fitTiles(S, n, k, cells, asp) {
+    var R = S.R, r = R * RIN, m = (R + r) / 2, h = Math.PI / n, c = mid(n, k), out = [];
+    var edge0 = c - h, span = 2 * h;
+    [[r, m, cells[0]], [m, R, cells[1]]].forEach(function (b, bi) {
+      for (var j = 0; j < b[2]; j++) {
+        var a1 = edge0 + span * j / b[2], a2 = edge0 + span * (j + 1) / b[2];
+        var g1 = j === 0 ? GAP / 2 + TG : TG / 2, g2 = j === b[2] - 1 ? GAP / 2 + TG : TG / 2;
+        var rin = b[0] + (bi ? TG / 2 : TG), rout = b[1] - (bi ? TG : TG / 2);
+        var inside = function (x, y) {
+          var dx = x - S.c[0], dy = y - S.c[1], rad = Math.hypot(dx, dy);
+          if (rad < rin || rad > rout) return false;
+          var a = Math.atan2(dy, dx), d1 = a - a1, d2 = a2 - a;
+          while (d1 < -Math.PI) d1 += 2 * Math.PI; while (d1 > Math.PI) d1 -= 2 * Math.PI;
+          while (d2 < -Math.PI) d2 += 2 * Math.PI; while (d2 > Math.PI) d2 -= 2 * Math.PI;
+          return d1 > 0 && d2 > 0 && rad * Math.sin(Math.min(d1, Math.PI / 2)) >= g1 && rad * Math.sin(Math.min(d2, Math.PI / 2)) >= g2;
+        };
+        var fits = function (cx, cy, wd) {
+          var ht = wd / asp;
+          for (var e = 0; e < 4; e++) for (var f = 0.15; f <= 0.851; f += 0.0875) {
+            var x = [cx - wd / 2 + f * wd, cx + wd / 2, cx + wd / 2 - f * wd, cx - wd / 2][e];
+            var y = [cy - ht / 2, cy - ht / 2 + f * ht, cy + ht / 2, cy + ht / 2 - f * ht][e];
+            if (!inside(x, y)) return false;
+          }
+          return inside(cx, cy);
+        };
+        var best = null, am = (a1 + a2) / 2, rm = (rin + rout) / 2;
+        for (var u = -3; u <= 3; u++) for (var v = -3; v <= 3; v++) {
+          var p = pol(S, rm + v * (rout - rin) / 16, am + u * (a2 - a1) / 16), lo = 0, hi = 2 * (rout - rin) * Math.max(1, asp);
+          for (var it = 0; it < 18; it++) { var md = (lo + hi) / 2; if (fits(p[0], p[1], md)) lo = md; else hi = md; }
+          if (!best || lo > best[2]) best = [p[0], p[1], lo];
+        }
+        out.push([best[0], best[1], best[2], best[2] / asp]);
+      }
+    });
+    return out;
+  }
   // rects: for the LIBERO ring, each client's rectangle in the scene-2 grid ([cx, cy, w, h], cluster coordinates)
   function layoutRing(st, cl, S, n, rects) {
     var L = st._L, rim = cl.querySelector('.st-rim'), rims = cl.querySelectorAll('.st-rimp');
@@ -132,11 +172,19 @@
         }
       }
       px(el, [w.A[0] - T / 2, w.A[1] - T / 2, T, T]);
-      var cv = el.querySelector('canvas'), slot = +el.getAttribute('data-slot');
-      cv.style.width = cv.style.height = T + 'px';
-      var nc = n > 4 ? 4 : 2;                                       // tiles per row in the ring's clip mosaic
-      cv.style.backgroundSize = (nc * 100) + '% 200%';
-      cv.style.backgroundPosition = (slot % nc) / (nc - 1) * 100 + '% ' + Math.floor(slot / nc) * 100 + '%';
+      var tiles = el.querySelectorAll('.st-tile'), asp = n > 4 ? 1 : 4 / 3;
+      fitTiles(S, n, k, n > 4 ? [1, 2] : [3, 5], asp).forEach(function (b, j) {
+        var cv = tiles[j], p = loc([b[0], b[1]]), ti = +cv.getAttribute('data-tile');
+        px(cv, [p[0] - b[2] / sf / 2, p[1] - b[3] / sf / 2, b[2] / sf, b[3] / sf]);
+        cv.style.backgroundSize = '600% 400%';
+        cv.style.backgroundPosition = (ti % 6) * 20 + '% ' + (Math.floor(ti / 6) * 100 / 3) + '%';
+      });
+      var gc = el.querySelector('.st-gc');
+      if (gc && rect) {                                              // the client's rectangle in the scene-2 grid
+        px(gc, [T / 2 - rect[2] / 2, T / 2 - rect[3] / 2, rect[2], rect[3]]);
+        gc.style.backgroundSize = '200% 400%';
+        gc.style.backgroundPosition = (k % 2) * 100 + '% ' + (Math.floor(k / 2) * 100 / 3) + '%';
+      }
       el._m = { A: w.A, T: T, sf: sf, W: W, Q0: Q0, ro: w.R / sf, ri: w.r / sf, rect: rect };
       el.style.clipPath = "path('" + shapeD(W, w.R / sf, w.r / sf) + "')";
       rims[k].setAttribute('d', shapeD(w.P, w.R, w.r));
@@ -241,6 +289,9 @@
       set(rims[i], 'd', "path('" + shapeD(gq, sh.ro * g, sh.ri * g) + "')");
       var a = fade(t, 5.7, 5.95);
       op(el, a); op(rims[i], a);
+      op(el.querySelector('.st-gc'), 1 - clamp((k - 0.3) / 0.4));
+      var ti = clamp((k - 0.4) / 0.45), ts = lerp(0.85, 1, ti * ti * (3 - 2 * ti));
+      el.querySelectorAll('.st-tile').forEach(function (c) { op(c, ti); set(c, 'transform', 'scale(' + ts.toFixed(4) + ')'); });
     });
     op(c1.querySelector('.st-rleg'), fade(t, 6.9, 7.3) * (1 - fade(u, 11.5, 11.8)));
     var srv = c1.querySelector('.st-server'), sa = fade(t, 6.5, 6.9);
@@ -356,8 +407,8 @@
   // Clips of hidden grids are paused only once fully faded out, and restarted while still invisible.
   var groups = [
     { vids: stage.querySelectorAll('#st-so101 video'), on: function (t) { return t < 3.2; } },
-    { vids: stage.querySelectorAll('#st-libero video'), on: function (t) { return t < 6.0; } },
-    { vids: stage.querySelectorAll('#st-c1 video'), on: function (t) { return t > 5.4 && t < T5 + 0.8 || t >= T5 + 2.0; } },
+    { vids: stage.querySelectorAll('#st-libero video'), on: function (t) { return t < 7.1; } },
+    { vids: stage.querySelectorAll('#st-c1 video'), on: function (t) { return t > 6.0 && t < T5 + 0.8 || t >= T5 + 2.0; } },
     { vids: stage.querySelectorAll('#st-c2 video'), on: function (t) { return t >= T5; } },
     { vids: stage.querySelectorAll('#st-libero-eval video, #st-so101-eval video'), on: function (t) { return t < 3.2 || t >= T5 + 0.3; } }
   ];
@@ -475,23 +526,29 @@
     v.addEventListener('seeked', paint); v.addEventListener('loadeddata', paint);
   });
 
-  // Ring sectors share one decoder per clip mosaic: each sector's canvas copies its tile from the source video
-  // on every new video frame, so eleven sectors cost two decoders instead of eleven.
-  stage.querySelectorAll('.st-cluster .st-src').forEach(function (v) {
-    var outs = [].map.call(stage.querySelectorAll('.st-sec[data-src="' + v.getAttribute('data-id') + '"]'), function (el) {
-      return { cx: el.querySelector('canvas').getContext('2d'), slot: +el.getAttribute('data-slot') };
-    });
+  // Ring tiles share one decoder per ring: each tile's canvas copies its cell of the ring's atlas video on every new
+  // frame (atlas: 6 x 4 tiles). During the grid-to-ring morph each LIBERO sector also shows its client's rectangle of
+  // the scene-2 grid, copied from that grid's video.
+  function painter(v, outs) {
     function paint() {
       if (v.readyState >= 2) {
-        var h = v.videoHeight / 2, nc = Math.round(v.videoWidth / h);
-        outs.forEach(function (o) { o.cx.drawImage(v, (o.slot % nc) * h, Math.floor(o.slot / nc) * h, h, h, 0, 0, 180, 180); });
+        var W = v.videoWidth, H = v.videoHeight;
+        outs.forEach(function (o) { o.cx.drawImage(v, o.r[0] * W, o.r[1] * H, o.r[2] * W, o.r[3] * H, 0, 0, o.w, o.h); });
       }
       if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(paint);
     }
-    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(paint);
-    else v.addEventListener('timeupdate', paint);
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(paint); else v.addEventListener('timeupdate', paint);
     v.addEventListener('seeked', paint); v.addEventListener('loadeddata', paint);
+  }
+  stage.querySelectorAll('.st-cluster .st-src').forEach(function (v) {
+    painter(v, [].map.call(stage.querySelectorAll('.st-tile[data-src="' + v.getAttribute('data-id') + '"]'), function (c) {
+      var i = +c.getAttribute('data-tile');
+      return { cx: c.getContext('2d'), r: [(i % 6) / 6, Math.floor(i / 6) / 4, 1 / 6, 1 / 4], w: c.width, h: c.height };
+    }));
   });
+  painter(stage.querySelector('#st-libero video'), [].map.call(stage.querySelectorAll('.st-gc'), function (c, k) {
+    return { cx: c.getContext('2d'), r: [(k % 2) / 2, Math.floor(k / 2) / 4, 1 / 2, 1 / 4], w: c.width, h: c.height };
+  }));
 
   // every poster is decoded before the clock starts, so no tile is ever blank; clips get a short grace to start
   function ready() {
