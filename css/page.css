@@ -399,10 +399,8 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .st-model b { font-weight: 700; color: var(--ink); font-size: 46px; line-height: 1.1; white-space: nowrap; }
 #st-c1 .st-model b { font-size: 30px; line-height: 38px; font-weight: 600; }
 
-.st-sec { overflow: hidden; opacity: 0; background: var(--bg); transform-origin: 50% 50%; }
-.st-sec canvas { position: absolute; display: block; background-repeat: no-repeat; transform-origin: 50% 50%; }
-.st-tile { opacity: 0; will-change: transform, opacity; }
-#st-c2 .st-tile { opacity: 1; }
+.st-sec { overflow: hidden; opacity: 0; background: var(--bg-2); transform-origin: 50% 50%; }
+.st-sec canvas { position: absolute; left: 0; top: 0; background-repeat: no-repeat; }
 .st-src { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
 .st-rim { left: 0; top: 0; overflow: visible; pointer-events: none; }
 .st-rimp { fill: none; stroke: var(--cc); stroke-width: 2.5; opacity: 0; }
