@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Decent-VLA: Federated Fine-Tuning of Vision-Language-Action Models</title>
+  <meta name="description" content="An empirical study of federated fine-tuning for Vision-Language-Action models: three pretrained VLAs on LIBERO and π0.5 on real SO-101 arms at two and three sites, compared with centralized fine-tuning.">
+  
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/page.css">
+  <link rel="preload" as="image" href="assets/hero/mosaic-libero.jpg">
+  <link rel="preload" as="image" href="assets/hero/mosaic-so101.jpg">
+  <link rel="preload" as="image" href="assets/hero/mosaic-libero-eval.jpg">
+  <link rel="preload" as="image" href="assets/hero/mosaic-so101-eval.jpg">
+  <link rel="preload" as="image" href="assets/hero/ring-libero.jpg">
+  <link rel="preload" as="image" href="assets/hero/ring-sites.jpg">
+</head>
+<body>
+
+<main>
+
+  
+  <section class="hero" aria-labelledby="title">
+    <div class="hero-head">
+      <img class="hero-logo" src="assets/img/logo-mono.svg" alt="Decent-VLA logo" width="88" height="88">
+      <h1 id="title">An Empirical Study and Open Testbed for Federated Fine-Tuning of Vision-Language-Action Models</h1>
+    </div>
+    
+    <p class="authors">
+      Zhekai Duan<sup>1,*</sup>, Kevin Ziyang Xie<sup>1</sup>, Xinyu Tan<sup>1</sup>,
+      Shikai Geng<sup>1</sup>, Chengxu Zhou<sup>1</sup>, Ramana Kompella<sup>2</sup>, Gaowen Liu<sup>2</sup>,
+      Chris Xiaoxuan Lu<sup>1</sup>
+    </p>
+    <div class="hero-foot">
+      <p class="affils"><sup>1</sup>University College London &nbsp;&middot;&nbsp; <sup>2</sup>Cisco Research &nbsp;&middot;&nbsp; <sup>*</sup>Corresponding author</p>
+      
+      <div class="links">
+        <a class="arxiv" href="https://arxiv.org/abs/2609.22973" target="_blank" rel="noopener" aria-label="arXiv 2609.22973">
+          <img src="assets/img/arxiv-logo.svg" alt="arXiv" width="247" height="111">
+        </a>
+        <a href="https://arxiv.org/pdf/2609.22973" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3v-13zm1.3 1.3v10.4h7.4V5.1H9.4V2.8H4.3zm1.4 4.4h4.6v1.1H5.7V7.2zm0 2.3h4.6v1.1H5.7V9.5z"/></svg>Paper</a>
+        <a href="https://github.com/NVIDIA/NVFlare/tree/main/research/decent-vla" target="_blank" rel="noopener" title="Decent-VLA in NVIDIA FLARE"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Code (NVFlare)</a>
+      </div>
+    </div>
+  </section>
+
+    
+    <section class="story" id="story" aria-label="Animated overview. Scene 1: samples of the LIBERO and SO-101 demonstrations and of the recorded evaluations, with the three VLAs and the federated methods studied. Then LIBERO is split into eight clients that fine-tune each VLA federatedly around a server, sharing only model updates, while LIBERO success rises over the rounds. Results: on LIBERO federated pi0.5 matches centralized and GR00T N1.7 and SmolVLA trail it; on real SO-101 arms federated pi0.5 trails centralized.">
+      <div class="st-view"><div class="st-stage">
+        <div class="st-zone st-zone-data"></div>
+        <div class="st-zone st-zone-eval"></div>
+        <p class="st-ztitle" id="st-zt-data">Demonstrations</p>
+        <p class="st-ztitle" id="st-zt-eval">Evaluation</p>
+        <div class="st-spine">
+          <div class="st-sg"><p class="st-sk">3 VLA robot policies, merged with FedAvg</p><p class="st-m1"><span class="pi">π</span>0.5</p><p class="st-m2">GR00T N1.7</p><p class="st-m3">SmolVLA</p></div>
+          <i class="st-sx" aria-hidden="true"></i>
+          <div class="st-sg"><p class="st-sk">2 more ways to merge updates, tested on <span class="pi">π</span>0.5</p><p>FedAdam</p><p>FedProx</p></div>
+          <i class="st-sx" aria-hidden="true"></i>
+          <div class="st-sg"><p class="st-sk">lighter updates</p><p class="st-sm">share only a LoRA adapter</p></div>
+        </div>
+        <div class="st-grid" id="st-libero"><video src="assets/hero/mosaic-libero.mp4" poster="assets/hero/mosaic-libero.jpg" autoplay loop muted playsinline preload="auto" style="background:url(assets/hero/mosaic-libero.jpg) 0 0/100% 100%;" aria-label="Sample of the 1,693 LIBERO demonstrations, two from each of the eight clients"></video><span class="st-gaps" style="--gap:var(--zone-data)"><i class="st-gv" style="left:25.0000%"></i><i class="st-gv" style="left:50.0000%"></i><i class="st-gv" style="left:75.0000%"></i><i class="st-gh" style="top:25.0000%"></i><i class="st-gh" style="top:50.0000%"></i><i class="st-gh" style="top:75.0000%"></i></span><svg class="st-outs" viewBox="0 0 992 558" aria-hidden="true"><rect class="st-out" style="--cc:var(--client-1)" pathLength="1" x="2" y="2.0" width="492" height="135.5" rx="4"/><rect class="st-out" style="--cc:var(--client-2)" pathLength="1" x="498" y="2.0" width="492" height="135.5" rx="4"/><rect class="st-out" style="--cc:var(--client-3)" pathLength="1" x="2" y="141.5" width="492" height="135.5" rx="4"/><rect class="st-out" style="--cc:var(--client-4)" pathLength="1" x="498" y="141.5" width="492" height="135.5" rx="4"/><rect class="st-out" style="--cc:var(--client-5)" pathLength="1" x="2" y="281.0" width="492" height="135.5" rx="4"/><rect class="st-out" style="--cc:var(--client-6)" pathLength="1" x="498" y="281.0" width="492" height="135.5" rx="4"/><rect class="st-out" style="--cc:var(--client-7)" pathLength="1" x="2" y="420.5" width="492" height="135.5" rx="4"/><rect class="st-out" style="--cc:var(--client-8)" pathLength="1" x="498" y="420.5" width="492" height="135.5" rx="4"/></svg></div>
+        <p class="st-glabel" id="st-libero-lab">LIBERO &#183; simulated benchmark<span class="st-gsub">1,693 demonstrations &#183; 40 tasks &#183; shown at 2&#8211;6&#215; speed</span></p>
+        <div class="st-grid" id="st-so101"><video src="assets/hero/mosaic-so101.mp4" poster="assets/hero/mosaic-so101.jpg" autoplay loop muted playsinline preload="auto" style="background:url(assets/hero/mosaic-so101.jpg) 0 0/100% 100%;" aria-label="Twelve SO-101 demonstrations, four from each of the three sites"></video><span class="st-gaps" style="--gap:var(--zone-data)"><i class="st-gv" style="left:33.3333%"></i><i class="st-gv" style="left:66.6667%"></i><i class="st-gh" style="top:25.0000%"></i><i class="st-gh" style="top:50.0000%"></i><i class="st-gh" style="top:75.0000%"></i></span></div>
+        <p class="st-glabel" id="st-so101-lab">SO-101 &#183; low-cost real arm<span class="st-gsub">300 demonstrations &#183; 3 sites &#183; shown at 3&#8211;6&#215; speed</span></p>
+        <div class="st-grid" id="st-libero-eval"><video src="assets/hero/mosaic-libero-eval.mp4" poster="assets/hero/mosaic-libero-eval.jpg" autoplay loop muted playsinline preload="auto" style="background:url(assets/hero/mosaic-libero-eval.jpg) 0 0/100% 100%;" aria-label="Eight recorded LIBERO rollouts of federated π0.5"></video><span class="st-gaps" style="--gap:var(--zone-eval)"><i class="st-gv" style="left:25.0000%"></i><i class="st-gv" style="left:50.0000%"></i><i class="st-gv" style="left:75.0000%"></i><i class="st-gh" style="top:50.0000%"></i></span></div>
+        <p class="st-glabel" id="st-libero-eval-lab">LIBERO &#183; federated <span class="pi">π</span>0.5 rollouts<span class="st-gsub">8 recorded rollouts, all successes</span></p>
+        <div class="st-grid" id="st-so101-eval"><video src="assets/hero/mosaic-so101-eval.mp4" poster="assets/hero/mosaic-so101-eval.jpg" autoplay loop muted playsinline preload="auto" style="background:url(assets/hero/mosaic-so101-eval.jpg) 0 0/100% 100%;" aria-label="Illustrative clips of the test task at each site, two per site: Site A, Decent-VLA policy runs; Site B, teleoperated demonstrations; Site C, centralized π0.5 runs from a related project"></video><span class="st-gaps" style="--gap:var(--zone-eval)"><i class="st-gv" style="left:33.3333%"></i><i class="st-gv" style="left:66.6667%"></i><i class="st-gh" style="top:50.0000%"></i></span></div>
+        <p class="st-glabel" id="st-so101-eval-lab">SO-101 &#183; real arms &#183; the test task at each site<span class="st-gsub">illustrative clips, not the scored trials &#183; shown at 3&#8211;6&#215; speed</span></p>
+        <p class="st-cols" id="st-so101-cols"><span>Site A</span><span>Site B</span><span>Site C</span></p>
+        <p class="st-cols" id="st-so101-eval-cols"><span>Site A</span><span>Site B</span><span>Site C</span></p>
+        <ol class="st-legend"><li style="--cc:var(--client-1)"><b>Client 1</b><span>5 tasks &#183; 203 demonstrations</span></li><li style="--cc:var(--client-2)"><b>Client 2</b><span>5 tasks &#183; 206 demonstrations</span></li><li style="--cc:var(--client-3)"><b>Client 3</b><span>5 tasks &#183; 213 demonstrations</span></li><li style="--cc:var(--client-4)"><b>Client 4</b><span>5 tasks &#183; 216 demonstrations</span></li><li style="--cc:var(--client-5)"><b>Client 5</b><span>5 tasks &#183; 203 demonstrations</span></li><li style="--cc:var(--client-6)"><b>Client 6</b><span>5 tasks &#183; 218 demonstrations</span></li><li style="--cc:var(--client-7)"><b>Client 7</b><span>5 tasks &#183; 209 demonstrations</span></li><li style="--cc:var(--client-8)"><b>Client 8</b><span>5 tasks &#183; 225 demonstrations</span></li></ol>
+        <div class="st-cluster" id="st-c1">
+          <div class="st-sec" data-slot="0" data-src="rl" style="--cc:var(--client-1)"><canvas width="180" height="180" style="background-image:url(assets/hero/ring-libero.jpg)"></canvas></div>
+          <div class="st-sec" data-slot="1" data-src="rl" style="--cc:var(--client-2)"><canvas width="180" height="180" style="background-image:url(assets/hero/ring-libero.jpg)"></canvas></div>
+          <div class="st-sec" data-slot="2" data-src="rl" style="--cc:var(--client-3)"><canvas width="180" height="180" style="background-image:url(assets/hero/ring-libero.jpg)"></canvas></div>
+          <div class="st-sec" data-slot="3" data-src="rl" style="--cc:var(--client-4)"><canvas width="180" height="180" style="background-image:url(assets/hero/ring-libero.jpg)"></canvas></div>
+          <div class="st-sec" data-slot="4" data-src="rl" style="--cc:var(--client-5)"><canvas width="180" height="180" style="background-image:url(assets/hero/ring-libero.jpg)"></canvas></div>
+          <div class="st-sec" data-slot="5" data-src="rl" style="--cc:var(--client-6)"><canvas width="180" height="180" style="background-image:url(assets/hero/ring-libero.jpg)"></canvas></div>
+          <div class="st-sec" data-slot="6" data-src="rl" style="--cc:var(--client-7)"><canvas width="180" height="180" style="background-image:url(assets/hero/ring-libero.jpg)"></canvas></div>
+          <div class="st-sec" data-slot="7" data-src="rl" style="--cc:var(--client-8)"><canvas width="180" height="180" style="background-image:url(assets/hero/ring-libero.jpg)"></canvas></div>
+          <video class="st-src" data-id="rl" src="assets/hero/ring-libero.mp4" poster="assets/hero/ring-libero.jpg" autoplay loop muted playsinline preload="auto" style="background:url(assets/hero/ring-libero.jpg) 0 0/100% 100%;" aria-hidden="true"></video>
+          <svg class="st-rim" aria-hidden="true"><path class="st-rimp" style="--cc:var(--client-1)"/><path class="st-rimp" style="--cc:var(--client-2)"/><path class="st-rimp" style="--cc:var(--client-3)"/><path class="st-rimp" style="--cc:var(--client-4)"/><path class="st-rimp" style="--cc:var(--client-5)"/><path class="st-rimp" style="--cc:var(--client-6)"/><path class="st-rimp" style="--cc:var(--client-7)"/><path class="st-rimp" style="--cc:var(--client-8)"/></svg>
+          <ol class="st-rleg"><li style="--cc:var(--client-1)"><i></i><b>Client 1</b><span>203 demos</span></li><li style="--cc:var(--client-2)"><i></i><b>Client 2</b><span>206 demos</span></li><li style="--cc:var(--client-3)"><i></i><b>Client 3</b><span>213 demos</span></li><li style="--cc:var(--client-4)"><i></i><b>Client 4</b><span>216 demos</span></li><li style="--cc:var(--client-5)"><i></i><b>Client 5</b><span>203 demos</span></li><li style="--cc:var(--client-6)"><i></i><b>Client 6</b><span>218 demos</span></li><li style="--cc:var(--client-7)"><i></i><b>Client 7</b><span>209 demos</span></li><li style="--cc:var(--client-8)"><i></i><b>Client 8</b><span>225 demos</span></li></ol>
+          <div class="st-server"><span class="st-model"><b class="st-m1"><span class="pi">π</span>0.5</b><b class="st-m2">GR00T N1.7</b><b class="st-m3">SmolVLA</b></span></div>
+          <i class="st-tok st-tok-out"></i><i class="st-tok st-tok-out"></i><i class="st-tok st-tok-out"></i><i class="st-tok st-tok-out"></i><i class="st-tok st-tok-out"></i><i class="st-tok st-tok-out"></i><i class="st-tok st-tok-out"></i><i class="st-tok st-tok-out"></i><i class="st-tok st-tok-in"></i><i class="st-tok st-tok-in"></i><i class="st-tok st-tok-in"></i><i class="st-tok st-tok-in"></i><i class="st-tok st-tok-in"></i><i class="st-tok st-tok-in"></i><i class="st-tok st-tok-in"></i><i class="st-tok st-tok-in"></i>
+        </div>
+        <div class="st-cluster" id="st-c2">
+          <div class="st-sec" data-slot="0" data-src="rs" style="--cc:var(--site-a)"><canvas width="180" height="180" style="background-image:url(assets/hero/ring-sites.jpg)"></canvas></div>
+          <div class="st-sec" data-slot="1" data-src="rs" style="--cc:var(--site-b)"><canvas width="180" height="180" style="background-image:url(assets/hero/ring-sites.jpg)"></canvas></div>
+          <div class="st-sec" data-slot="2" data-src="rs" style="--cc:var(--site-c)"><canvas width="180" height="180" style="background-image:url(assets/hero/ring-sites.jpg)"></canvas></div>
+          <video class="st-src" data-id="rs" src="assets/hero/ring-sites.mp4" poster="assets/hero/ring-sites.jpg" autoplay loop muted playsinline preload="auto" style="background:url(assets/hero/ring-sites.jpg) 0 0/100% 100%;" aria-hidden="true"></video>
+          <svg class="st-rim" aria-hidden="true"><path class="st-rimp" style="--cc:var(--site-a)"/><path class="st-rimp" style="--cc:var(--site-b)"/><path class="st-rimp" style="--cc:var(--site-c)"/></svg>
+          <div class="st-server"><span class="st-model"><b class="st-m1"><span class="pi">π</span>0.5</b></span></div>
+          <i class="st-tok st-tok-out"></i><i class="st-tok st-tok-out"></i><i class="st-tok st-tok-out"></i><i class="st-tok st-tok-in"></i><i class="st-tok st-tok-in"></i><i class="st-tok st-tok-in"></i>
+        </div>
+        <ol class="st-fleg" id="st-fleg1"><li style="--cc:var(--client-1)"><i></i><b>Client 1</b><span>203 demos</span></li><li style="--cc:var(--client-2)"><i></i><b>Client 2</b><span>206 demos</span></li><li style="--cc:var(--client-3)"><i></i><b>Client 3</b><span>213 demos</span></li><li style="--cc:var(--client-4)"><i></i><b>Client 4</b><span>216 demos</span></li><li style="--cc:var(--client-5)"><i></i><b>Client 5</b><span>203 demos</span></li><li style="--cc:var(--client-6)"><i></i><b>Client 6</b><span>218 demos</span></li><li style="--cc:var(--client-7)"><i></i><b>Client 7</b><span>209 demos</span></li><li style="--cc:var(--client-8)"><i></i><b>Client 8</b><span>225 demos</span></li></ol>
+        <ol class="st-fleg" id="st-fleg2"><li style="--cc:var(--site-a)"><i></i><b>Site A</b><span>100 demos</span></li><li style="--cc:var(--site-b)"><i></i><b>Site B</b><span>100 demos</span></li><li style="--cc:var(--site-c)"><i></i><b>Site C</b><span>100 demos</span></li></ol>
+        <div class="st-chart">
+          <p class="st-ctitle">LIBERO success rate &#8593; <span>full fine-tuning, one run per VLA; dashed: centralized</span></p>
+          <div class="st-plot">
+            <svg viewBox="0 0 900 640" aria-hidden="true"><line class="st-cgrid" x1="120" x2="600" y1="560.0" y2="560.0"/><text class="st-ctick" x="104" y="570.0" text-anchor="end">0%</text><line class="st-cgrid" x1="120" x2="600" y1="437.5" y2="437.5"/><text class="st-ctick" x="104" y="447.5" text-anchor="end">25%</text><line class="st-cgrid" x1="120" x2="600" y1="315.0" y2="315.0"/><text class="st-ctick" x="104" y="325.0" text-anchor="end">50%</text><line class="st-cgrid" x1="120" x2="600" y1="192.5" y2="192.5"/><text class="st-ctick" x="104" y="202.5" text-anchor="end">75%</text><line class="st-cgrid" x1="120" x2="600" y1="70.0" y2="70.0"/><text class="st-ctick" x="104" y="80.0" text-anchor="end">100%</text><line class="st-caxis" x1="120" x2="600" y1="560" y2="560"/><text class="st-ctick" x="120.0" y="600" text-anchor="middle">20</text><text class="st-ctick" x="188.6" y="600" text-anchor="middle">40</text><text class="st-ctick" x="257.1" y="600" text-anchor="middle">60</text><text class="st-ctick" x="325.7" y="600" text-anchor="middle">80</text><text class="st-ctick" x="394.3" y="600" text-anchor="middle">100</text><text class="st-ctick" x="462.9" y="600" text-anchor="middle">120</text><text class="st-ctick" x="531.4" y="600" text-anchor="middle">140</text><text class="st-ctick" x="600.0" y="600" text-anchor="middle">160</text>
+              <text class="st-ctick st-cxl" x="360" y="636" text-anchor="middle">federated rounds</text><line class="st-cref st-v1" x1="120" x2="600" y1="84.7" y2="84.7"/><line class="st-cref st-v2" x1="120" x2="600" y1="85.9" y2="85.9"/><line class="st-cref st-v3" x1="120" x2="600" y1="119.0" y2="119.0"/></svg>
+            <div class="st-reveal st-r1"><div class="st-reveal-in"><svg viewBox="0 0 900 640" aria-hidden="true"><polyline class="st-cline st-v1" points="120.0,144.7 188.6,109.2 257.1,95.7 325.7,85.9 394.3,82.2"/><circle class="st-cpt st-v1" cx="120.0" cy="144.7" r="7"/><circle class="st-cpt st-v1" cx="188.6" cy="109.2" r="7"/><circle class="st-cpt st-v1" cx="257.1" cy="95.7" r="7"/><circle class="st-cpt st-v1" cx="325.7" cy="85.9" r="7"/><circle class="st-cpt st-v1" cx="394.3" cy="82.2" r="7"/></svg></div></div><div class="st-reveal st-r2"><div class="st-reveal-in"><svg viewBox="0 0 900 640" aria-hidden="true"><polyline class="st-cline st-v2" points="120.0,426.5 188.6,268.4 257.1,166.8 325.7,139.8 394.3,114.1 462.9,119.0 531.4,121.4"/><circle class="st-cpt st-v2" cx="120.0" cy="426.5" r="7"/><circle class="st-cpt st-v2" cx="188.6" cy="268.4" r="7"/><circle class="st-cpt st-v2" cx="257.1" cy="166.8" r="7"/><circle class="st-cpt st-v2" cx="325.7" cy="139.8" r="7"/><circle class="st-cpt st-v2" cx="394.3" cy="114.1" r="7"/><circle class="st-cpt st-v2" cx="462.9" cy="119.0" r="7"/><circle class="st-cpt st-v2" cx="531.4" cy="121.4" r="7"/></svg></div></div><div class="st-reveal st-r3"><div class="st-reveal-in"><svg viewBox="0 0 900 640" aria-hidden="true"><polyline class="st-cline st-v3" points="120.0,498.8 188.6,400.8 257.1,286.8 325.7,246.4 394.3,207.2 462.9,197.4 531.4,192.5 600.0,191.3"/><circle class="st-cpt st-v3" cx="120.0" cy="498.8" r="7"/><circle class="st-cpt st-v3" cx="188.6" cy="400.8" r="7"/><circle class="st-cpt st-v3" cx="257.1" cy="286.8" r="7"/><circle class="st-cpt st-v3" cx="325.7" cy="246.4" r="7"/><circle class="st-cpt st-v3" cx="394.3" cy="207.2" r="7"/><circle class="st-cpt st-v3" cx="462.9" cy="197.4" r="7"/><circle class="st-cpt st-v3" cx="531.4" cy="192.5" r="7"/><circle class="st-cpt st-v3" cx="600.0" cy="191.3" r="7"/></svg></div></div>
+            <svg class="st-clabels" viewBox="0 0 900 640" aria-hidden="true"><text class="st-creflab st-v1" y="54.7"><tspan x="612"><tspan class="pi">π</tspan>0.5 centralized:</tspan><tspan x="612" dy="22">public checkpoint</tspan></text><text class="st-creflab st-v2" x="612" y="109.9">GR00T N1.7 centralized</text><text class="st-creflab st-v3" x="612" y="143.0">SmolVLA centralized</text><text class="st-cend st-v1" x="394.3" y="58.2" text-anchor="middle"><tspan class="pi">π</tspan>0.5 <tspan class="st-cval">97.50%</tspan></text><text class="st-cend st-v2" x="543.4" y="161.4" text-anchor="end">GR00T N1.7 <tspan class="st-cval">89.50%</tspan></text><text class="st-cend st-v3" x="612.0" y="200.3" text-anchor="start">SmolVLA <tspan class="st-cval">75.25%</tspan></text></svg>
+          </div>
+          <p class="st-cnote">The runs had different lengths: <span class="pi">π</span>0.5 100 rounds, GR00T N1.7 140, SmolVLA 160.</p>
+        </div>
+        <p class="st-counter">round <b>20</b> / 160</p>
+        <p class="st-rtitle" id="st-r1-title">LIBERO &#183; simulation &#183; 8 clients</p>
+        <p class="st-rtitle st-rsub" id="st-r1-grid">evaluation clips</p>
+        <p class="st-rtitle st-rsub" id="st-r1-bars">success rate, FedAvg</p>
+        <div class="st-bars" id="st-bars1"><div class="st-bgroup"><p class="st-bname st-m1"><span class="pi">π</span>0.5</p><div class="st-brow st-fed"><span>federated</span><i><s style="--v:0.9750"></s></i><b>97.50%</b></div><div class="st-brow st-cent"><span>centralized</span><i><s style="--v:0.9700"></s></i><b>97.00%</b></div></div><div class="st-bgroup"><p class="st-bname st-m2">GR00T N1.7</p><div class="st-brow st-fed"><span>federated</span><i><s style="--v:0.9100"></s></i><b>91.00%</b></div><div class="st-brow st-cent"><span>centralized</span><i><s style="--v:0.9675"></s></i><b>96.75%</b></div></div><div class="st-bgroup"><p class="st-bname st-m3">SmolVLA</p><div class="st-brow st-fed"><span>federated</span><i><s style="--v:0.7525"></s></i><b>75.25%</b></div><div class="st-brow st-cent"><span>centralized</span><i><s style="--v:0.9000"></s></i><b>90.00%</b></div></div></div>
+        <p class="st-rtitle" id="st-r2-title">SO-101 &#183; real arms &#183; 3 sites</p>
+        <p class="st-rtitle st-rsub" id="st-r2-grid">evaluation clips</p>
+        <p class="st-rtitle st-rsub" id="st-r2-bars">success rate, FedAvg <span class="pi">π</span>0.5</p>
+        <div class="st-bars" id="st-bars2"><div class="st-bgroup"><p class="st-bname ">2 sites (A, B)</p><div class="st-brow st-fed"><span>federated</span><i><s style="--v:0.5500"></s></i><b>55.00%</b></div><div class="st-brow st-cent"><span>centralized</span><i><s style="--v:0.7080"></s></i><b>70.80%</b></div></div><div class="st-bgroup"><p class="st-bname ">3 sites (A, B, C)</p><div class="st-brow st-fed"><span>federated</span><i><s style="--v:0.4330"></s></i><b>43.30%</b></div><div class="st-brow st-cent"><span>centralized</span><i><s style="--v:0.6780"></s></i><b>67.80%</b></div></div></div>
+        <i class="st-rowline"></i>
+      </div></div>
+      <p class="st-caption">Robot data, models and methods, test settings</p>
+      <div class="st-controls">
+        <div class="st-dots" role="group" aria-label="Scenes">
+          <button type="button" aria-label="Scene 1: data, models and methods, test settings"></button>
+          <button type="button" aria-label="Scene 2: LIBERO clients"></button>
+          <button type="button" aria-label="Scene 3: client nodes"></button>
+          <button type="button" aria-label="Scene 4: federated rounds"></button>
+          <button type="button" aria-label="Scene 5: results"></button>
+        </div>
+        <button type="button" class="st-btn st-pause">Pause</button>
+        <button type="button" class="st-btn st-replay">Replay</button>
+      </div>
+      <p class="st-note">Clips are recorded episodes, not selected for success. Success-rate bars show each run&#8217;s best round. Real-arm success rates pool 120 trials (2 sites) and 180 trials (3 sites); see <a href="#q-real">Real robots</a>.</p>
+      <div class="st-thumbs" aria-hidden="true"></div>
+    </section>
+
+  
+  
+  <section id="summary" aria-labelledby="summary-h">
+    <h2 id="summary-h">Overview</h2>
+    <div class="ov-motive">
+      <h3>Motivation</h3>
+      <p>We want robot policies to keep improving through deployment, with many robots collectively improving one shared policy. Today each site fine-tunes a released VLA (vision-language-action model: a robot policy that maps camera images and a text instruction to arm actions) on its own demonstrations, which are often discarded afterwards. Those demonstrations are camera video recorded in homes, labs and workplaces, so privacy keeps them from simply being pooled. Federated learning lets each site train locally and share only model updates: the shared policy improves while the video stays where it was recorded. Each site is a client. In each round, every client trains its copy of the model for a fixed number of local steps (gradient updates on its own data), and a server merges the clients' updates into the next shared model. We compare this with centralized fine-tuning: one model trained on all the data pooled.</p>
+    </div>
+    <div class="overview">
+      <div class="ov-col">
+        <h3>What we did</h3>
+        <dl class="ov-list">
+          <dt>Policies</dt><dd>We fine-tuned three VLAs: <span class="model-pi05"><span class="pi">π</span>0.5</span>, <span class="model-groot">GR00T N1.7</span> and <span class="model-smolvla">SmolVLA</span>.</dd>
+          <dt>Federation</dt><dd>We compared three ways for the server to merge client updates (FedAvg, FedAdam, FedProx), and sharing the full model against a LoRA adapter (sharing only part of the model: a small add-on trained in its place).</dd>
+          <dt>Simulation</dt><dd>We used LIBERO, a simulated robot-manipulation benchmark, with 40 tasks over 8 clients, and LIBERO-PRO, LIBERO with shifted test conditions.</dd>
+          <dt>Real robots</dt><dd>We used SO-101 arms, a low-cost robot arm, at 2 and at 3 sites, testing 6 tasks 10 times each on every arm.</dd>
+          <dt>Testbed</dt><dd>We built <a href="#testbed">Decent-VLA</a>, which runs each experiment from one config file.</dd>
+        </dl>
+      </div>
+      <div class="ov-col">
+        <h3>What we found</h3>
+        <ul class="ov-find">
+          <li><a href="#q-parity">In simulation, federated <span class="pi">π</span>0.5 matches centralized</a>: 97.50% against 97.00% on LIBERO, within noise; GR00T and SmolVLA trail.</li>
+          <li><a href="#q-merge">On <span class="pi">π</span>0.5 the merge method barely matters</a>: the three lie within 3.25 percentage points (&ldquo;points&rdquo; below).</li>
+          <li><a href="#q-adapter">Sharing only a LoRA adapter costs the weaker models</a>: SmolVLA loses 20 points; <span class="pi">π</span>0.5 loses nothing.</li>
+          <li><a href="#q-shift">Under shifted test conditions the gap to centralized shrinks</a>: for SmolVLA from 14.75 to 4.38 points, partly because every model falls toward zero on the hardest shifts.</li>
+          <li><a href="#q-real">On real arms, federated trails centralized</a>: 43.3% against 67.8% at three sites, <a href="#q-why">likely because their arms are calibrated differently</a>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  
+  
+  <section id="results" aria-labelledby="results-h">
+    <h2 id="results-h">Results</h2>
+    <p class="lede">We ran six experiments, each answering one question. Pick one to see what we trained, where we tested it, and what we found.</p>
+    <div class="rx">
+      <div class="rx-tabs" role="tablist" aria-orientation="vertical" aria-label="Questions">
+        <button class="rx-tab" style="--i:0" type="button" role="tab" id="t-parity" aria-controls="q-parity" aria-selected="true" tabindex="0"><span class="rx-tq">Can federated fine-tuning match training on pooled data?</span><span class="rx-ta">Yes for <span class="pi">π</span>0.5; the smaller models trail.</span></button>
+        <button class="rx-tab" style="--i:1" type="button" role="tab" id="t-merge" aria-controls="q-merge" aria-selected="false" tabindex="-1"><span class="rx-tq">Does the way we merge updates matter?</span><span class="rx-ta">Barely, on <span class="pi">π</span>0.5: all three within 3.25 points.</span></button>
+        <button class="rx-tab" style="--i:2" type="button" role="tab" id="t-adapter" aria-controls="q-adapter" aria-selected="false" tabindex="-1"><span class="rx-tq">Can sites share just a small adapter instead of the whole model?</span><span class="rx-ta">Free for <span class="pi">π</span>0.5; costly for the smaller models.</span></button>
+        <button class="rx-tab" style="--i:3" type="button" role="tab" id="t-shift" aria-controls="q-shift" aria-selected="false" tabindex="-1"><span class="rx-tq">What happens when test conditions shift?</span><span class="rx-ta">The gap to centralized shrinks, partly because all fall toward zero.</span></button>
+        <button class="rx-tab" style="--i:4" type="button" role="tab" id="t-real" aria-controls="q-real" aria-selected="false" tabindex="-1"><span class="rx-tq">Does it hold on real robot arms?</span><span class="rx-ta">No: centralized leads by 15.8 and 24.5 points.</span></button>
+        <button class="rx-tab" style="--i:5" type="button" role="tab" id="t-why" aria-controls="q-why" aria-selected="false" tabindex="-1"><span class="rx-tq">Why do real arms fall behind?</span><span class="rx-ta">Likely calibration: the sites' wrist angles do not even overlap.</span></button>
+      </div>
+      <div class="rx-panel" style="--i:0" role="tabpanel" id="q-parity" aria-labelledby="t-parity" tabindex="0">
+        <h3 class="rx-h">Can federated fine-tuning match training on pooled data?</h3>
+        <p class="rx-p"><b>Why we asked.</b> We wanted to know whether sites that never share their data can reach the score of one model trained on all of it.</p>
+        <p class="rx-p"><b>What we did.</b> We split LIBERO's 40 simulated tasks across 8 clients, five each, fine-tuned each model with FedAvg (each client runs 250 local steps per round, then the server averages the models), and compared it with the same model trained on all the data in one place. We report each run's best score over the rounds evaluated.</p>
+        <dl class="rx-spec">
+          <div><dt>Model</dt><dd><span class="pi">π</span>0.5, GR00T N1.7, SmolVLA</dd></div>
+          <div><dt>Method</dt><dd>FedAvg vs centralized</dd></div>
+          <div><dt>Trained on</dt><dd>LIBERO, 40 tasks, 8 clients, 1,693 demonstrations</dd></div>
+          <div><dt>Tested on</dt><dd>LIBERO, 40 tasks, 10 episodes each</dd></div>
+        </dl>
+    <figure class="fig" id="fig-split">
+      <div class="fig-scroll">
+<svg class="fig-desk" viewBox="0 0 760 250" role="img" aria-labelledby="split-title">
+<title id="split-title">The 40 LIBERO tasks, ten in each of four suites (Spatial, Object, Goal, Long), are shuffled with a fixed seed and dealt to 8 clients, five disjoint tasks per client. Each round the server aggregates their updates; every score evaluates all 40 tasks at 10 episodes each, 400 episodes.</title>
+<defs><marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>
+<text class="fx-lab" x="40" y="22" style="fill:var(--ink-2)">Spatial</text>
+<rect x="40" y="32" width="11" height="11" rx="2" fill="var(--suite-s)"/>
+<rect x="55" y="32" width="11" height="11" rx="2" fill="var(--suite-s)"/>
+<rect x="70" y="32" width="11" height="11" rx="2" fill="var(--suite-s)"/>
+<rect x="85" y="32" width="11" height="11" rx="2" fill="var(--suite-s)"/>
+<rect x="100" y="32" width="11" height="11" rx="2" fill="var(--suite-s)"/>
+<rect x="115" y="32" width="11" height="11" rx="2" fill="var(--suite-s)"/>
+<rect x="130" y="32" width="11" height="11" rx="2" fill="var(--suite-s)"/>
+<rect x="145" y="32" width="11" height="11" rx="2" fill="var(--suite-s)"/>
+<rect x="160" y="32" width="11" height="11" rx="2" fill="var(--suite-s)"/>
+<rect x="175" y="32" width="11" height="11" rx="2" fill="var(--suite-s)"/>
+<text class="fx-lab" x="216" y="22" style="fill:var(--ink-2)">Object</text>
+<rect x="216" y="32" width="11" height="11" rx="2" fill="var(--suite-o)"/>
+<rect x="231" y="32" width="11" height="11" rx="2" fill="var(--suite-o)"/>
+<rect x="246" y="32" width="11" height="11" rx="2" fill="var(--suite-o)"/>
+<rect x="261" y="32" width="11" height="11" rx="2" fill="var(--suite-o)"/>
+<rect x="276" y="32" width="11" height="11" rx="2" fill="var(--suite-o)"/>
+<rect x="291" y="32" width="11" height="11" rx="2" fill="var(--suite-o)"/>
+<rect x="306" y="32" width="11" height="11" rx="2" fill="var(--suite-o)"/>
+<rect x="321" y="32" width="11" height="11" rx="2" fill="var(--suite-o)"/>
+<rect x="336" y="32" width="11" height="11" rx="2" fill="var(--suite-o)"/>
+<rect x="351" y="32" width="11" height="11" rx="2" fill="var(--suite-o)"/>
+<text class="fx-lab" x="392" y="22" style="fill:var(--ink-2)">Goal</text>
+<rect x="392" y="32" width="11" height="11" rx="2" fill="var(--suite-g)"/>
+<rect x="407" y="32" width="11" height="11" rx="2" fill="var(--suite-g)"/>
+<rect x="422" y="32" width="11" height="11" rx="2" fill="var(--suite-g)"/>
+<rect x="437" y="32" width="11" height="11" rx="2" fill="var(--suite-g)"/>
+<rect x="452" y="32" width="11" height="11" rx="2" fill="var(--suite-g)"/>
+<rect x="467" y="32" width="11" height="11" rx="2" fill="var(--suite-g)"/>
+<rect x="482" y="32" width="11" height="11" rx="2" fill="var(--suite-g)"/>
+<rect x="497" y="32" width="11" height="11" rx="2" fill="var(--suite-g)"/>
+<rect x="512" y="32" width="11" height="11" rx="2" fill="var(--suite-g)"/>
+<rect x="527" y="32" width="11" height="11" rx="2" fill="var(--suite-g)"/>
+<text class="fx-lab" x="568" y="22" style="fill:var(--ink-2)">Long</text>
+<rect x="568" y="32" width="11" height="11" rx="2" fill="var(--suite-l)"/>
+<rect x="583" y="32" width="11" height="11" rx="2" fill="var(--suite-l)"/>
+<rect x="598" y="32" width="11" height="11" rx="2" fill="var(--suite-l)"/>
+<rect x="613" y="32" width="11" height="11" rx="2" fill="var(--suite-l)"/>
+<rect x="628" y="32" width="11" height="11" rx="2" fill="var(--suite-l)"/>
+<rect x="643" y="32" width="11" height="11" rx="2" fill="var(--suite-l)"/>
+<rect x="658" y="32" width="11" height="11" rx="2" fill="var(--suite-l)"/>
+<rect x="673" y="32" width="11" height="11" rx="2" fill="var(--suite-l)"/>
+<rect x="688" y="32" width="11" height="11" rx="2" fill="var(--suite-l)"/>
+<rect x="703" y="32" width="11" height="11" rx="2" fill="var(--suite-l)"/>
+<text class="fx-item" x="380" y="74" text-anchor="middle">40 tasks &#183; 1,693 demonstrations &#183; shuffled with a fixed seed, dealt 5 per client</text>
+<line class="fx-wire" x1="380" y1="82" x2="380" y2="100" marker-end="url(#arr2)" style="color:var(--ink-3)"/>
+<rect class="fx-box" x="24" y="108" width="80" height="58" rx="6"/>
+<text class="fx-title" x="64" y="128" text-anchor="middle" style="font-size:13.5px">Client 1</text>
+<rect x="33" y="140" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="46" y="140" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="59" y="140" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect x="72" y="140" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect x="85" y="140" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect class="fx-box" x="115" y="108" width="80" height="58" rx="6"/>
+<text class="fx-title" x="155" y="128" text-anchor="middle" style="font-size:13.5px">Client 2</text>
+<rect x="124" y="140" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="137" y="140" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="150" y="140" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="163" y="140" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect x="176" y="140" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect class="fx-box" x="206" y="108" width="80" height="58" rx="6"/>
+<text class="fx-title" x="246" y="128" text-anchor="middle" style="font-size:13.5px">Client 3</text>
+<rect x="215" y="140" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="228" y="140" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="241" y="140" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="254" y="140" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="267" y="140" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect class="fx-box" x="297" y="108" width="80" height="58" rx="6"/>
+<text class="fx-title" x="337" y="128" text-anchor="middle" style="font-size:13.5px">Client 4</text>
+<rect x="306" y="140" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="319" y="140" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="332" y="140" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="345" y="140" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="358" y="140" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect class="fx-box" x="388" y="108" width="80" height="58" rx="6"/>
+<text class="fx-title" x="428" y="128" text-anchor="middle" style="font-size:13.5px">Client 5</text>
+<rect x="397" y="140" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="410" y="140" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="423" y="140" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="436" y="140" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="449" y="140" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect class="fx-box" x="479" y="108" width="80" height="58" rx="6"/>
+<text class="fx-title" x="519" y="128" text-anchor="middle" style="font-size:13.5px">Client 6</text>
+<rect x="488" y="140" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="501" y="140" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="514" y="140" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="527" y="140" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="540" y="140" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect class="fx-box" x="570" y="108" width="80" height="58" rx="6"/>
+<text class="fx-title" x="610" y="128" text-anchor="middle" style="font-size:13.5px">Client 7</text>
+<rect x="579" y="140" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="592" y="140" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="605" y="140" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="618" y="140" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="631" y="140" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect class="fx-box" x="661" y="108" width="80" height="58" rx="6"/>
+<text class="fx-title" x="701" y="128" text-anchor="middle" style="font-size:13.5px">Client 8</text>
+<rect x="670" y="140" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="683" y="140" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="696" y="140" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="709" y="140" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="722" y="140" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<text class="fx-item" x="380" y="196" text-anchor="middle">each round: clients train locally, the server merges their updates</text>
+<text class="fx-item" x="380" y="222" text-anchor="middle" style="fill:var(--ink-2)">every score: all 40 tasks &#215; 10 episodes = 400 episodes, including tasks a client never saw</text>
+</svg>
+<svg class="fig-phone" viewBox="0 0 340 386" role="img" aria-label="The 40 LIBERO tasks shuffled with a fixed seed and dealt to 8 clients, five disjoint tasks each; every score covers all 40 tasks.">
+<defs><marker id="arr2p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>
+<text class="fx-item" x="0" y="23" style="fill:var(--ink-2)">Spatial</text>
+<rect x="80" y="14" width="18" height="12" rx="2" fill="var(--suite-s)"/>
+<rect x="106" y="14" width="18" height="12" rx="2" fill="var(--suite-s)"/>
+<rect x="132" y="14" width="18" height="12" rx="2" fill="var(--suite-s)"/>
+<rect x="158" y="14" width="18" height="12" rx="2" fill="var(--suite-s)"/>
+<rect x="184" y="14" width="18" height="12" rx="2" fill="var(--suite-s)"/>
+<rect x="210" y="14" width="18" height="12" rx="2" fill="var(--suite-s)"/>
+<rect x="236" y="14" width="18" height="12" rx="2" fill="var(--suite-s)"/>
+<rect x="262" y="14" width="18" height="12" rx="2" fill="var(--suite-s)"/>
+<rect x="288" y="14" width="18" height="12" rx="2" fill="var(--suite-s)"/>
+<rect x="314" y="14" width="18" height="12" rx="2" fill="var(--suite-s)"/>
+<text class="fx-item" x="0" y="45" style="fill:var(--ink-2)">Object</text>
+<rect x="80" y="36" width="18" height="12" rx="2" fill="var(--suite-o)"/>
+<rect x="106" y="36" width="18" height="12" rx="2" fill="var(--suite-o)"/>
+<rect x="132" y="36" width="18" height="12" rx="2" fill="var(--suite-o)"/>
+<rect x="158" y="36" width="18" height="12" rx="2" fill="var(--suite-o)"/>
+<rect x="184" y="36" width="18" height="12" rx="2" fill="var(--suite-o)"/>
+<rect x="210" y="36" width="18" height="12" rx="2" fill="var(--suite-o)"/>
+<rect x="236" y="36" width="18" height="12" rx="2" fill="var(--suite-o)"/>
+<rect x="262" y="36" width="18" height="12" rx="2" fill="var(--suite-o)"/>
+<rect x="288" y="36" width="18" height="12" rx="2" fill="var(--suite-o)"/>
+<rect x="314" y="36" width="18" height="12" rx="2" fill="var(--suite-o)"/>
+<text class="fx-item" x="0" y="67" style="fill:var(--ink-2)">Goal</text>
+<rect x="80" y="58" width="18" height="12" rx="2" fill="var(--suite-g)"/>
+<rect x="106" y="58" width="18" height="12" rx="2" fill="var(--suite-g)"/>
+<rect x="132" y="58" width="18" height="12" rx="2" fill="var(--suite-g)"/>
+<rect x="158" y="58" width="18" height="12" rx="2" fill="var(--suite-g)"/>
+<rect x="184" y="58" width="18" height="12" rx="2" fill="var(--suite-g)"/>
+<rect x="210" y="58" width="18" height="12" rx="2" fill="var(--suite-g)"/>
+<rect x="236" y="58" width="18" height="12" rx="2" fill="var(--suite-g)"/>
+<rect x="262" y="58" width="18" height="12" rx="2" fill="var(--suite-g)"/>
+<rect x="288" y="58" width="18" height="12" rx="2" fill="var(--suite-g)"/>
+<rect x="314" y="58" width="18" height="12" rx="2" fill="var(--suite-g)"/>
+<text class="fx-item" x="0" y="89" style="fill:var(--ink-2)">Long</text>
+<rect x="80" y="80" width="18" height="12" rx="2" fill="var(--suite-l)"/>
+<rect x="106" y="80" width="18" height="12" rx="2" fill="var(--suite-l)"/>
+<rect x="132" y="80" width="18" height="12" rx="2" fill="var(--suite-l)"/>
+<rect x="158" y="80" width="18" height="12" rx="2" fill="var(--suite-l)"/>
+<rect x="184" y="80" width="18" height="12" rx="2" fill="var(--suite-l)"/>
+<rect x="210" y="80" width="18" height="12" rx="2" fill="var(--suite-l)"/>
+<rect x="236" y="80" width="18" height="12" rx="2" fill="var(--suite-l)"/>
+<rect x="262" y="80" width="18" height="12" rx="2" fill="var(--suite-l)"/>
+<rect x="288" y="80" width="18" height="12" rx="2" fill="var(--suite-l)"/>
+<rect x="314" y="80" width="18" height="12" rx="2" fill="var(--suite-l)"/>
+<text class="fx-item" x="170" y="116" text-anchor="middle">40 tasks &#183; 1,693 demonstrations</text>
+<text class="fx-item" x="170" y="134" text-anchor="middle">shuffled with a fixed seed, dealt 5 per client</text>
+<line class="fx-wire" x1="170" y1="142" x2="170" y2="158" marker-end="url(#arr2p)" style="color:var(--ink-3)"/>
+<rect class="fx-box" x="1" y="166" width="79" height="52" rx="6"/>
+<text class="fx-title" x="40.5" y="186" text-anchor="middle" style="font-size:13px">Client 1</text>
+<rect x="9" y="198" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="22" y="198" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="35" y="198" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect x="48" y="198" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect x="61" y="198" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect class="fx-box" x="88" y="166" width="79" height="52" rx="6"/>
+<text class="fx-title" x="127.5" y="186" text-anchor="middle" style="font-size:13px">Client 2</text>
+<rect x="96" y="198" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="109" y="198" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="122" y="198" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="135" y="198" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect x="148" y="198" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect class="fx-box" x="175" y="166" width="79" height="52" rx="6"/>
+<text class="fx-title" x="214.5" y="186" text-anchor="middle" style="font-size:13px">Client 3</text>
+<rect x="183" y="198" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="196" y="198" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="209" y="198" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="222" y="198" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="235" y="198" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect class="fx-box" x="262" y="166" width="79" height="52" rx="6"/>
+<text class="fx-title" x="301.5" y="186" text-anchor="middle" style="font-size:13px">Client 4</text>
+<rect x="270" y="198" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="283" y="198" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="296" y="198" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="309" y="198" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="322" y="198" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect class="fx-box" x="1" y="228" width="79" height="52" rx="6"/>
+<text class="fx-title" x="40.5" y="248" text-anchor="middle" style="font-size:13px">Client 5</text>
+<rect x="9" y="260" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="22" y="260" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="35" y="260" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="48" y="260" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="61" y="260" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect class="fx-box" x="88" y="228" width="79" height="52" rx="6"/>
+<text class="fx-title" x="127.5" y="248" text-anchor="middle" style="font-size:13px">Client 6</text>
+<rect x="96" y="260" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="109" y="260" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="122" y="260" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="135" y="260" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="148" y="260" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect class="fx-box" x="175" y="228" width="79" height="52" rx="6"/>
+<text class="fx-title" x="214.5" y="248" text-anchor="middle" style="font-size:13px">Client 7</text>
+<rect x="183" y="260" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="196" y="260" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="209" y="260" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="222" y="260" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="235" y="260" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<rect class="fx-box" x="262" y="228" width="79" height="52" rx="6"/>
+<text class="fx-title" x="301.5" y="248" text-anchor="middle" style="font-size:13px">Client 8</text>
+<rect x="270" y="260" width="10" height="10" rx="2" fill="var(--suite-s)"/>
+<rect x="283" y="260" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="296" y="260" width="10" height="10" rx="2" fill="var(--suite-o)"/>
+<rect x="309" y="260" width="10" height="10" rx="2" fill="var(--suite-g)"/>
+<rect x="322" y="260" width="10" height="10" rx="2" fill="var(--suite-l)"/>
+<text class="fx-item" x="170" y="306" text-anchor="middle">each round: clients train locally,</text>
+<text class="fx-item" x="170" y="324" text-anchor="middle">the server merges their updates</text>
+<text class="fx-item" x="170" y="350" text-anchor="middle" style="fill:var(--ink-2)">every score: all 40 tasks &#215; 10 episodes = 400,</text>
+<text class="fx-item" x="170" y="368" text-anchor="middle" style="fill:var(--ink-2)">including tasks a client never saw</text>
+</svg>
+      </div>
+    </figure>
+    <figure class="chart">
+      <div class="legend"><span><i class="sw sw-cent"></i>centralized</span><span><i class="sw sw-fed"></i>federated, 8 clients, FedAvg</span></div>
+      <div class="chart-body">
+        <div class="chart-group model-pi05"><span class="pi">π</span>0.5 <span>3.2 B</span></div>
+        <div class="chart-row row-cent"><span class="chart-name">centralized</span><div class="track"><i class="b" style="--v:97"></i><span class="v v-in" style="--v:97">97.00%</span></div></div>
+        <div class="chart-row row-fed"><span class="chart-name">federated</span><div class="track"><i class="b" style="--v:97.5"></i><span class="v v-in" style="--v:97.5">97.50%</span></div></div>
+        <div class="chart-group model-groot">GR00T N1.7 <span>3.1 B</span></div>
+        <div class="chart-row row-cent"><span class="chart-name">centralized</span><div class="track"><i class="b" style="--v:96.75"></i><span class="v v-in" style="--v:96.75">96.75%</span></div></div>
+        <div class="chart-row row-fed"><span class="chart-name">federated</span><div class="track"><i class="b" style="--v:91"></i><span class="v v-in" style="--v:91">91.00%</span></div></div>
+        <div class="chart-group model-smolvla">SmolVLA <span>0.45 B</span></div>
+        <div class="chart-row row-cent"><span class="chart-name">centralized</span><div class="track"><i class="b" style="--v:90"></i><span class="v v-in" style="--v:90">90.00%</span></div></div>
+        <div class="chart-row row-fed"><span class="chart-name">federated</span><div class="track"><i class="b" style="--v:75.25"></i><span class="v" style="--v:75.25">75.25%</span></div></div>
+        <div class="ticks"><span style="--v:0">0</span><span style="--v:25">25</span><span style="--v:50">50</span><span style="--v:75">75</span><span style="--v:100">100%</span></div>
+      </div>
+      <figcaption>LIBERO success rate, all 40 tasks. The centralized <span class="pi">π</span>0.5 is the publicly released LIBERO model, scored at 50 episodes per task against 10 for the federated one, so the 0.5-point difference is within noise: federated matches it. GR00T trails by 5.75 points and SmolVLA by 14.75.</figcaption>
+    </figure>
+        <p class="rx-found"><b>What we found.</b> We found that <span class="pi">π</span>0.5 matches centralized training: 97.50% against 97.00%, within noise. GR00T trails by 5.75 points and SmolVLA by 14.75.</p>
+        <p class="rx-reading">Our reading: averaging works while clients stay close to a strongly pretrained model. <span class="pi">π</span>0.5 was pretrained on over 10,000 hours of robot data, SmolVLA on about 100.</p>
+      </div>
+      <div class="rx-panel" style="--i:1" role="tabpanel" id="q-merge" aria-labelledby="t-merge" tabindex="0">
+        <h3 class="rx-h">Does the way we merge updates matter?</h3>
+        <p class="rx-p"><b>Why we asked.</b> FedAvg simply averages the clients' models; we wanted to know whether a more elaborate merge does better.</p>
+        <p class="rx-p"><b>What we did.</b> We trained <span class="pi">π</span>0.5 federated for 100 rounds with each of three merge methods: FedAvg, a plain average; FedAdam, where the server applies the averaged update with the Adam optimizer; and FedProx, where each client is penalized for drifting from the shared model.</p>
+        <dl class="rx-spec">
+          <div><dt>Model</dt><dd><span class="pi">π</span>0.5</dd></div>
+          <div><dt>Method</dt><dd>FedAvg, FedAdam, FedProx</dd></div>
+          <div><dt>Trained on</dt><dd>LIBERO, 40 tasks, 8 clients, 100 rounds</dd></div>
+          <div><dt>Tested on</dt><dd>LIBERO, 40 tasks, 10 episodes each</dd></div>
+        </dl>
+        <figure class="chart">
+          <div class="legend"><span><i class="sw sw-fed"></i>federated, <span class="pi">π</span>0.5, full model, 8 clients, 100 rounds</span></div>
+          <div class="chart-body">
+          <div class="chart-row row-fed"><span class="chart-name">FedAvg</span><div class="track"><i class="b" style="--v:97.5"></i><span class="v v-in" style="--v:97.5">97.50%</span></div></div>
+          <div class="chart-row row-fed"><span class="chart-name">FedAdam</span><div class="track"><i class="b" style="--v:96.25"></i><span class="v v-in" style="--v:96.25">96.25%</span></div></div>
+          <div class="chart-row row-fed"><span class="chart-name">FedProx</span><div class="track"><i class="b" style="--v:94.25"></i><span class="v v-in" style="--v:94.25">94.25%</span></div></div>
+          <div class="ticks"><span style="--v:0">0</span><span style="--v:25">25</span><span style="--v:50">50</span><span style="--v:75">75</span><span style="--v:100">100%</span></div>
+          </div>
+          <figcaption>LIBERO success rate, all 40 tasks, 10 episodes each.</figcaption>
+        </figure>
+        <p class="rx-found"><b>What we found.</b> We found that the three lie within 3.25 points, with plain FedAvg highest. We tested this on <span class="pi">π</span>0.5 only, so it says nothing yet about the weaker models.</p>
+      </div>
+      <div class="rx-panel" style="--i:2" role="tabpanel" id="q-adapter" aria-labelledby="t-adapter" tabindex="0">
+        <h3 class="rx-h">Can sites share just a small adapter instead of the whole model?</h3>
+        <p class="rx-p"><b>Why we asked.</b> Sending the whole model every round is expensive, so we wanted to know what is lost by sharing only part of it.</p>
+        <p class="rx-p"><b>What we did.</b> For each model we trained and shared only a LoRA adapter (sharing only part of the model: a small add-on trained in its place), merged with FedAvg, and compared it with sharing the full model.</p>
+        <dl class="rx-spec">
+          <div><dt>Model</dt><dd><span class="pi">π</span>0.5, GR00T N1.7, SmolVLA</dd></div>
+          <div><dt>Method</dt><dd>FedAvg: full model vs LoRA adapter</dd></div>
+          <div><dt>Trained on</dt><dd>LIBERO, 40 tasks, 8 clients</dd></div>
+          <div><dt>Tested on</dt><dd>LIBERO, 40 tasks, 10 episodes each</dd></div>
+        </dl>
+        <figure class="chart">
+          <div class="legend"><span><i class="sw sw-fed"></i>full model shared</span><span><i class="sw sw-fed-light"></i>LoRA adapter shared</span><span class="lg-text">all federated, FedAvg, 8 clients</span></div>
+          <div class="chart-body">
+          <div class="chart-group model-pi05"><span class="pi">π</span>0.5 <span>3.2 B</span></div>
+          <div class="chart-row row-fed"><span class="chart-name">full model</span><div class="track"><i class="b" style="--v:97.5"></i><span class="v v-in" style="--v:97.5">97.50%</span></div></div>
+          <div class="chart-row row-fed row-light"><span class="chart-name">LoRA adapter</span><div class="track"><i class="b" style="--v:97.5"></i><span class="v v-in" style="--v:97.5">97.50%</span></div></div>
+          <div class="chart-group model-groot">GR00T N1.7 <span>3.1 B</span></div>
+          <div class="chart-row row-fed"><span class="chart-name">full model</span><div class="track"><i class="b" style="--v:91.0"></i><span class="v v-in" style="--v:91.0">91.00%</span></div></div>
+          <div class="chart-row row-fed row-light"><span class="chart-name">LoRA adapter</span><div class="track"><i class="b" style="--v:87.0"></i><span class="v v-in" style="--v:87.0">87.00%</span></div></div>
+          <div class="chart-group model-smolvla">SmolVLA <span>0.45 B</span></div>
+          <div class="chart-row row-fed"><span class="chart-name">full model</span><div class="track"><i class="b" style="--v:75.25"></i><span class="v" style="--v:75.25">75.25%</span></div></div>
+          <div class="chart-row row-fed row-light"><span class="chart-name">LoRA adapter</span><div class="track"><i class="b" style="--v:55.25"></i><span class="v" style="--v:55.25">55.25%</span></div></div>
+          <div class="ticks"><span style="--v:0">0</span><span style="--v:25">25</span><span style="--v:50">50</span><span style="--v:75">75</span><span style="--v:100">100%</span></div>
+          </div>
+          <figcaption>LIBERO success rate, all 40 tasks, 10 episodes each. The adapter shrinks the update each client sends per round from 7.24 to 0.24 GB for <span class="pi">π</span>0.5 and from 0.81 to 0.08 GB for SmolVLA.</figcaption>
+        </figure>
+        <p class="rx-found"><b>What we found.</b> We found that the adapter costs <span class="pi">π</span>0.5 nothing at a 30&times; smaller update. GR00T loses 4 points with it, and SmolVLA 20.</p>
+      </div>
+      <div class="rx-panel" style="--i:3" role="tabpanel" id="q-shift" aria-labelledby="t-shift" tabindex="0">
+        <h3 class="rx-h">What happens when test conditions shift?</h3>
+        <p class="rx-p"><b>Why we asked.</b> A model that works under its training conditions can still break on small changes; we wanted to know whether federated models break more or less than centralized ones.</p>
+        <p class="rx-p"><b>What we did.</b> We re-tested the models of the first question on LIBERO-PRO, which changes one thing at a time: the instruction is reworded, the objects look different, objects swap positions, or the goal is redefined.</p>
+        <dl class="rx-spec">
+          <div><dt>Model</dt><dd><span class="pi">π</span>0.5, GR00T N1.7, SmolVLA</dd></div>
+          <div><dt>Method</dt><dd>FedAvg vs centralized, the models of the first question</dd></div>
+          <div><dt>Trained on</dt><dd>LIBERO, 40 tasks, 8 clients</dd></div>
+          <div><dt>Tested on</dt><dd>LIBERO-PRO: four shifts of the 40 tasks</dd></div>
+        </dl>
+    <figure class="fig" id="fig-gap">
+      <div class="legend"><span><i class="sw" style="background:transparent;border:1.5px solid var(--ink-3)"></i>hollow: LIBERO</span><span><i class="sw" style="background:var(--ink-3)"></i>filled: LIBERO-PRO, average of four shifts</span><span><i class="sw sw-fed"></i>federated ahead</span><span><i class="sw sw-cent"></i>centralized ahead</span><span><i class="sw" style="background:transparent;border:1.5px dashed var(--ink-3)"></i>within noise</span></div>
+      <div class="fig-scroll">
+<svg class="fig-desk" viewBox="0 0 760 290" role="img" aria-labelledby="gap-title">
+<title id="gap-title">Federated minus centralized success rate, percentage points. pi0.5: +0.50 in distribution, +4.13 under shift. GR00T N1.7: -5.75 in distribution, -0.12 under shift. SmolVLA: -14.75 in distribution, -4.38 under shift.</title>
+<line class="fx-grid" x1="271.4" x2="271.4" y1="20" y2="226"/>
+<text class="fx-tick" x="271.4" y="244" text-anchor="middle">&#8722;15</text>
+<line class="fx-grid" x1="378.2" x2="378.2" y1="20" y2="226"/>
+<text class="fx-tick" x="378.2" y="244" text-anchor="middle">&#8722;10</text>
+<line class="fx-grid" x1="485.0" x2="485.0" y1="20" y2="226"/>
+<text class="fx-tick" x="485.0" y="244" text-anchor="middle">&#8722;5</text>
+<line class="fx-grid" x1="591.8" x2="591.8" y1="20" y2="226"/>
+<text class="fx-tick" x="591.8" y="244" text-anchor="middle">0</text>
+<text class="fx-tick" x="591.8" y="260" text-anchor="middle" style="fill:var(--ink)">= centralized</text>
+<line class="fx-grid" x1="698.6" x2="698.6" y1="20" y2="226"/>
+<text class="fx-tick" x="698.6" y="244" text-anchor="middle">+5</text>
+<line x1="591.8" x2="591.8" y1="14" y2="230" stroke="var(--ink-2)" stroke-width="1.2"/>
+<text class="fx-axlabel" x="599.8" y="14">federated ahead &#8594;</text>
+<text class="fx-axlabel" x="583.8" y="14" text-anchor="end">&#8592; centralized ahead</text>
+<text class="fx-axlabel" x="485" y="284" text-anchor="middle">federated minus centralized success rate (points)</text>
+<text class="fx-lab" x="14" y="60" style="fill:var(--model-pi05, var(--ink))"><tspan class="pi">π</tspan>0.5</text>
+<rect x="591.8" y="34.0" width="10.7" height="18" rx="2" fill="none" stroke="var(--ink-3)" stroke-width="1.2" stroke-dasharray="3 2"/>
+<text class="fx-val" x="608.5" y="47.0" text-anchor="start">+0.50, within noise</text>
+<text class="fx-item" x="206" y="47.0" text-anchor="end">on LIBERO</text>
+<rect x="591.8" y="58.0" width="88.2" height="18" rx="2" fill="var(--fed)"/>
+<text class="fx-val" x="686.0" y="71.0" text-anchor="start">+4.13</text>
+<text class="fx-item" x="206" y="71.0" text-anchor="end">on LIBERO-PRO</text>
+<text class="fx-lab" x="14" y="126" style="fill:var(--model-groot, var(--ink))">GR00T N1.7</text>
+<rect x="469.0" y="100.0" width="122.8" height="18" rx="2" fill="var(--cent)" fill-opacity="0.35" stroke="var(--cent)" stroke-width="1.2"/>
+<text class="fx-val" x="463.0" y="113.0" text-anchor="end">&#8722;5.75</text>
+<text class="fx-item" x="206" y="113.0" text-anchor="end">on LIBERO</text>
+<rect x="589.3" y="124.0" width="2.6" height="18" rx="2" fill="var(--cent)"/>
+<text class="fx-val" x="583.3" y="137.0" text-anchor="end">&#8722;0.12</text>
+<text class="fx-item" x="206" y="137.0" text-anchor="end">on LIBERO-PRO</text>
+<text class="fx-lab" x="14" y="192" style="fill:var(--model-smolvla, var(--ink))">SmolVLA</text>
+<rect x="276.7" y="166.0" width="315.1" height="18" rx="2" fill="var(--cent)" fill-opacity="0.35" stroke="var(--cent)" stroke-width="1.2"/>
+<text class="fx-val" x="270.7" y="179.0" text-anchor="end">&#8722;14.75</text>
+<text class="fx-item" x="206" y="179.0" text-anchor="end">on LIBERO</text>
+<rect x="498.2" y="190.0" width="93.6" height="18" rx="2" fill="var(--cent)"/>
+<text class="fx-val" x="492.2" y="203.0" text-anchor="end">&#8722;4.38</text>
+<text class="fx-item" x="206" y="203.0" text-anchor="end">on LIBERO-PRO</text>
+</svg>
+<svg class="fig-phone" viewBox="0 0 340 280" role="img" aria-label="Federated minus centralized success rate in points: pi0.5 +0.50 in distribution, +4.13 under shift; GR00T -5.75, -0.12; SmolVLA -14.75, -4.38.">
+<line x1="242.0" x2="242.0" y1="18" y2="220" stroke="var(--ink-2)" stroke-width="1.2"/>
+<line class="fx-grid" x1="290.0" x2="290.0" y1="22" y2="220"/>
+<line class="fx-grid" x1="242.0" x2="242.0" y1="22" y2="220"/>
+<line class="fx-grid" x1="194.0" x2="194.0" y1="22" y2="220"/>
+<line class="fx-grid" x1="146.0" x2="146.0" y1="22" y2="220"/>
+<line class="fx-grid" x1="98.0" x2="98.0" y1="22" y2="220"/>
+<text class="fx-tick" x="237.0" y="12" text-anchor="end">&#8592; centralized ahead</text>
+<text class="fx-tick" x="247.0" y="12">federated &#8594;</text>
+<text class="fx-lab" x="0" y="40" style="fill:var(--model-pi05, var(--ink))"><tspan class="pi">π</tspan>0.5</text>
+<text class="fx-item" x="0" y="58" style="font-size:12.5px">on LIBERO</text>
+<rect x="242.0" y="48" width="4.8" height="14" rx="2" fill="none" stroke="var(--ink-3)" stroke-width="1.2" stroke-dasharray="3 2"/>
+<text class="fx-val" x="340" y="59" text-anchor="end">+0.50</text>
+<text class="fx-item" x="0" y="78" style="font-size:12.5px">on LIBERO-PRO</text>
+<rect x="242.0" y="68" width="39.6" height="14" rx="2" fill="var(--fed)"/>
+<text class="fx-val" x="340" y="79" text-anchor="end">+4.13</text>
+<text class="fx-lab" x="0" y="104" style="fill:var(--model-groot, var(--ink))">GR00T N1.7</text>
+<text class="fx-item" x="0" y="122" style="font-size:12.5px">on LIBERO</text>
+<rect x="186.8" y="112" width="55.2" height="14" rx="2" fill="var(--cent)" fill-opacity="0.35" stroke="var(--cent)" stroke-width="1.2"/>
+<text class="fx-val" x="340" y="123" text-anchor="end">&#8722;5.75</text>
+<text class="fx-item" x="0" y="142" style="font-size:12.5px">on LIBERO-PRO</text>
+<rect x="240.8" y="132" width="1.5" height="14" rx="2" fill="var(--cent)"/>
+<text class="fx-val" x="340" y="143" text-anchor="end">&#8722;0.12</text>
+<text class="fx-lab" x="0" y="168" style="fill:var(--model-smolvla, var(--ink))">SmolVLA</text>
+<text class="fx-item" x="0" y="186" style="font-size:12.5px">on LIBERO</text>
+<rect x="100.4" y="176" width="141.6" height="14" rx="2" fill="var(--cent)" fill-opacity="0.35" stroke="var(--cent)" stroke-width="1.2"/>
+<text class="fx-val" x="340" y="187" text-anchor="end">&#8722;14.75</text>
+<text class="fx-item" x="0" y="206" style="font-size:12.5px">on LIBERO-PRO</text>
+<rect x="200.0" y="196" width="42.0" height="14" rx="2" fill="var(--cent)"/>
+<text class="fx-val" x="340" y="207" text-anchor="end">&#8722;4.38</text>
+<text class="fx-tick" x="98.0" y="235" text-anchor="middle">&#8722;15</text>
+<text class="fx-tick" x="146.0" y="235" text-anchor="middle">&#8722;10</text>
+<text class="fx-tick" x="194.0" y="235" text-anchor="middle">&#8722;5</text>
+<text class="fx-tick" x="242.0" y="235" text-anchor="middle">0</text>
+<text class="fx-tick" x="242.0" y="250" text-anchor="middle" style="fill:var(--ink)">= centralized</text>
+<text class="fx-tick" x="290.0" y="235" text-anchor="middle">+5</text>
+<text class="fx-axlabel" x="194.0" y="272" text-anchor="middle">federated minus centralized (points)</text>
+</svg>
+      </div>
+      <figcaption class="cap">Each bar is the federated model's success rate minus the centralized model's, in percentage points: right of zero, federated did better; left of zero, centralized did.</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table class="abs-table">
+        <caption>Success rate (%) behind each bar, centralized / federated. LIBERO-PRO is the average of its four shifts; the last two columns are the two hardest shifts.</caption>
+        <thead><tr><th></th><th>LIBERO</th><th>LIBERO-PRO average</th><th>position swap</th><th>goal redefined</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pi">π</span>0.5</td><td>97.00 / 97.50</td><td>53.00 / 57.13</td><td>22.50 / 43.25</td><td>4.50 / 4.75</td></tr>
+          <tr><td>GR00T N1.7</td><td>96.75 / 91.00</td><td>44.81 / 44.69</td><td>2.00 / 8.75</td><td>5.00 / 4.00</td></tr>
+          <tr><td>SmolVLA</td><td>90.00 / 75.25</td><td>38.88 / 34.50</td><td>0.00 / 0.50</td><td>3.25 / 4.00</td></tr>
+        </tbody>
+      </table>
+    </div>
+        <p class="rx-found"><b>What we found.</b> We found that every model degrades sharply and the gap to centralized shrinks: GR00T's from 5.75 to 0.12 points, SmolVLA's from 14.75 to 4.38, while <span class="pi">π</span>0.5 moves 4.13 points ahead. Part of this is a floor effect: the hardest shifts leave almost every model near zero. Only <span class="pi">π</span>0.5 leads clearly under the position swap, 43.25% against 22.50%.</p>
+        <p class="rx-reading">One untested explanation for <span class="pi">π</span>0.5: each client sees the object layouts of only five tasks, and averaging cancels the layout-specific parts that each one memorized.</p>
+      </div>
+      <div class="rx-panel" style="--i:4" role="tabpanel" id="q-real" aria-labelledby="t-real" tabindex="0">
+        <h3 class="rx-h">Does it hold on real robot arms?</h3>
+        <p class="rx-p"><b>Why we asked.</b> In LIBERO every client shares one simulated robot; real sites do not, so we ran the same comparison on physical arms.</p>
+        <p class="rx-p"><b>What we did.</b> We set up SO-101 arms (a low-cost robot arm) at two and at three sites. Each site demonstrated its own cube-stacking tasks of the form &ldquo;put the X cube on top of the Y cube&rdquo;, 50 times each: three tasks per site with two sites, one colour pair in both stacking orders per site with three. We trained <span class="pi">π</span>0.5 federated, and centralized on all the sites' demonstrations pooled, then tested both on all six tasks on every site's arm.</p>
+        <dl class="rx-spec">
+          <div><dt>Model</dt><dd><span class="pi">π</span>0.5</dd></div>
+          <div><dt>Method</dt><dd>FedAvg vs centralized</dd></div>
+          <div><dt>Trained on</dt><dd>6 cube-stacking tasks, 300 demonstrations, split over 2 or 3 sites</dd></div>
+          <div><dt>Tested on</dt><dd>every site's arm, all 6 tasks, 10 trials per task</dd></div>
+        </dl>
+    
+    <div class="sites">
+      <figure class="site site-a">
+        <div class="site-media">
+          <video src="assets/video/site-a.mp4" poster="assets/video/site-a.jpg" autoplay loop muted playsinline preload="metadata"
+                 aria-label="Site A: an SO-101 arm on a white table puts the green cube on the orange cube, overhead camera, three times real speed."></video>
+        </div>
+        <figcaption><b>Site A</b> <i class="cap-long">one of its demonstrations: </i>green cube on orange cube<span>overhead camera, 3&times; speed</span></figcaption>
+      </figure>
+      <figure class="site site-b">
+        <div class="site-media">
+          <video src="assets/video/site-b.mp4" poster="assets/video/site-b.jpg" autoplay loop muted playsinline preload="metadata"
+                 aria-label="Site B: an SO-101 arm on a glossy white table puts the green cube on the blue cube, overhead camera, three times real speed."></video>
+        </div>
+        <figcaption><b>Site B</b> <i class="cap-long">one of its demonstrations: </i>green cube on blue cube<span>overhead camera, 3&times; speed</span></figcaption>
+      </figure>
+      <figure class="site site-c">
+        <div class="site-media">
+          <video src="assets/video/site-c.mp4" poster="assets/video/site-c.jpg" autoplay loop muted playsinline preload="metadata"
+                 aria-label="Site C: an SO-101 arm on a wooden table puts the orange cube on the blue cube, overhead camera, three times real speed."></video>
+        </div>
+        <figcaption><b>Site C</b> <i class="cap-long">one of its demonstrations: </i>orange cube on blue cube<span>overhead camera, 3&times; speed</span></figcaption>
+      </figure>
+    </div>
+    <p class="note phone-only">One demonstration per site, overhead camera, 3&times; speed.</p>
+    <div class="legend legend-top"><span><i class="sw sw-cent"></i>centralized</span><span><i class="sw sw-fed"></i>federated</span><span class="lg-text">all <span class="pi">π</span>0.5, success rate over all six tasks</span></div>
+    <div class="two-charts">
+      <figure class="chart">
+        <div class="chart-body">
+          <div class="chart-group">Two sites <span>three tasks each</span></div>
+          <div class="chart-row row-cent row-mean"><span class="chart-name"><b>Mean</b></span><div class="track"><i class="b" style="--v:70.8"></i><span class="v v-in" style="--v:70.8">70.8%</span></div></div>
+          <div class="chart-row row-fed row-mean"><span class="chart-name"></span><div class="track"><i class="b" style="--v:55.0"></i><span class="v v-in" style="--v:55.0">55.0%</span></div></div>
+          <div class="chart-row row-cent"><span class="chart-name"><span class="site-letter site-a">Site A</span></span><div class="track"><i class="b" style="--v:61.7"></i><span class="v v-in" style="--v:61.7">61.7%</span></div></div>
+          <div class="chart-row row-fed"><span class="chart-name"></span><div class="track"><i class="b" style="--v:43.3"></i><span class="v v-in" style="--v:43.3">43.3%</span></div></div>
+          <div class="chart-row row-cent"><span class="chart-name"><span class="site-letter site-b">Site B</span></span><div class="track"><i class="b" style="--v:80.0"></i><span class="v v-in" style="--v:80.0">80.0%</span></div></div>
+          <div class="chart-row row-fed"><span class="chart-name"></span><div class="track"><i class="b" style="--v:66.7"></i><span class="v v-in" style="--v:66.7">66.7%</span></div></div>
+          <div class="ticks"><span style="--v:0">0</span><span style="--v:50">50</span><span style="--v:100">100%</span></div>
+        </div>
+      </figure>
+      <figure class="chart">
+        <div class="chart-body">
+          <div class="chart-group">Three sites <span>one colour pair each</span></div>
+          <div class="chart-row row-cent row-mean"><span class="chart-name"><b>Mean</b></span><div class="track"><i class="b" style="--v:67.8"></i><span class="v v-in" style="--v:67.8">67.8%</span></div></div>
+          <div class="chart-row row-fed row-mean"><span class="chart-name"></span><div class="track"><i class="b" style="--v:43.3"></i><span class="v v-in" style="--v:43.3">43.3%</span></div></div>
+          <div class="chart-row row-cent"><span class="chart-name"><span class="site-letter site-a">Site A</span></span><div class="track"><i class="b" style="--v:65.0"></i><span class="v v-in" style="--v:65.0">65.0%</span></div></div>
+          <div class="chart-row row-fed"><span class="chart-name"></span><div class="track"><i class="b" style="--v:48.3"></i><span class="v v-in" style="--v:48.3">48.3%</span></div></div>
+          <div class="chart-row row-cent"><span class="chart-name"><span class="site-letter site-b">Site B</span></span><div class="track"><i class="b" style="--v:86.7"></i><span class="v v-in" style="--v:86.7">86.7%</span></div></div>
+          <div class="chart-row row-fed"><span class="chart-name"></span><div class="track"><i class="b" style="--v:56.7"></i><span class="v v-in" style="--v:56.7">56.7%</span></div></div>
+          <div class="chart-row row-cent"><span class="chart-name"><span class="site-letter site-c">Site C</span></span><div class="track"><i class="b" style="--v:51.7"></i><span class="v v-in" style="--v:51.7">51.7%</span></div></div>
+          <div class="chart-row row-fed"><span class="chart-name"></span><div class="track"><i class="b" style="--v:25.0"></i><span class="v v-in" style="--v:25.0">25.0%</span></div></div>
+          <div class="ticks"><span style="--v:0">0</span><span style="--v:50">50</span><span style="--v:100">100%</span></div>
+        </div>
+      </figure>
+    </div>
+    <p class="note">Each bar is one site's arm tested on all six tasks, not only that site's own: 10 trials per task judged pass or fail by the operator, so 60 trials per bar and 120 and 180 per mean. The two experiments train separate models.</p>
+        <p class="rx-found"><b>What we found.</b> We found that centralized training leads by 15.8 points with two sites and by 24.5 with three, although the same policy matched it in simulation.</p>
+        <p class="rx-reading">In the recorded trials the federated policy typically reaches the correct cube but cannot grasp it stably or stack it precisely.</p>
+      </div>
+      <div class="rx-panel" style="--i:5" role="tabpanel" id="q-why" aria-labelledby="t-why" tabindex="0">
+        <h3 class="rx-h">Why do real arms fall behind?</h3>
+        <p class="rx-p"><b>Why we asked.</b> Real sites differ from LIBERO's clients in many ways; we looked for the difference that simulation lacks.</p>
+        <p class="rx-p"><b>What we did.</b> We compared the joint angles that each site's demonstrations command. Every arm is the same SO-101 model, but each is calibrated differently and each operator moves differently.</p>
+        <dl class="rx-spec">
+          <div><dt>Model</dt><dd>none: a look at the data</dd></div>
+          <div><dt>Method</dt><dd>per-site distribution of each commanded joint angle</dd></div>
+          <div><dt>Data</dt><dd>the three sites' demonstrations, all six tasks</dd></div>
+          <div><dt>Shown</dt><dd>the wrist's rotation; two other joints also shift across sites</dd></div>
+        </dl>
+    <figure class="fig" id="fig-wrist">
+      <div class="legend"><span><i class="sw" style="background:var(--site-a)"></i>Site A</span><span><i class="sw" style="background:var(--site-b)"></i>Site B</span><span><i class="sw" style="background:var(--site-c)"></i>Site C</span><span><b style="color:var(--ink)">Sites A and B: 101.8&deg; apart</b></span></div>
+      <div class="fig-scroll">
+<svg class="fig-desk" viewBox="0 0 760 300" role="img" aria-label="wrist_roll action-target density per site">
+<line class="fx-grid" x1="105.5" x2="105.5" y1="14" y2="256"/>
+<text class="fx-tick" x="105.5" y="272" text-anchor="middle">-50</text>
+<line class="fx-grid" x1="317.8" x2="317.8" y1="14" y2="256"/>
+<text class="fx-tick" x="317.8" y="272" text-anchor="middle">0</text>
+<line class="fx-grid" x1="530.1" x2="530.1" y1="14" y2="256"/>
+<text class="fx-tick" x="530.1" y="272" text-anchor="middle">50</text>
+<line class="fx-grid" x1="742.5" x2="742.5" y1="14" y2="256"/>
+<text class="fx-tick" x="742.5" y="272" text-anchor="middle">100</text>
+<line class="fx-axis" x1="46" x2="744" y1="256" y2="256"/>
+<line x1="317.8" x2="317.8" y1="14" y2="256" stroke="var(--ink-3)" stroke-dasharray="3 3"/>
+<polygon points="46.0,256.0 46.0,256.0 51.8,255.9 57.7,255.5 63.5,254.1 69.4,250.2 75.2,237.7 81.0,220.2 86.9,191.1 92.7,155.5 98.6,151.9 104.4,133.8 110.3,124.3 116.1,99.5 121.9,69.6 127.8,64.7 133.6,26.1 139.5,43.0 145.3,114.3 151.1,176.7 157.0,222.8 162.8,241.2 168.7,249.7 174.5,254.6 180.3,255.4 186.2,256.0 192.0,256.0 197.9,256.0 203.7,256.0 209.5,256.0 215.4,256.0 221.2,256.0 227.1,256.0 232.9,256.0 238.8,256.0 244.6,256.0 250.4,256.0 256.3,256.0 262.1,256.0 268.0,256.0 273.8,256.0 279.6,256.0 285.5,256.0 291.3,256.0 297.2,256.0 303.0,256.0 308.8,256.0 314.7,256.0 320.5,256.0 326.4,256.0 332.2,256.0 338.1,256.0 343.9,256.0 349.7,256.0 355.6,256.0 361.4,256.0 367.3,256.0 373.1,256.0 378.9,256.0 384.8,256.0 390.6,256.0 396.5,256.0 402.3,256.0 408.1,256.0 414.0,256.0 419.8,256.0 425.7,256.0 431.5,256.0 437.3,256.0 443.2,256.0 449.0,256.0 454.9,256.0 460.7,256.0 466.6,256.0 472.4,256.0 478.2,256.0 484.1,256.0 489.9,256.0 495.8,256.0 501.6,256.0 507.4,256.0 513.3,256.0 519.1,256.0 525.0,256.0 530.8,256.0 536.6,256.0 542.5,256.0 548.3,256.0 554.2,256.0 560.0,256.0 565.8,256.0 571.7,256.0 577.5,256.0 583.4,256.0 589.2,256.0 595.1,256.0 600.9,256.0 606.7,256.0 612.6,256.0 618.4,256.0 624.3,256.0 630.1,256.0 635.9,256.0 641.8,256.0 647.6,256.0 653.5,256.0 659.3,256.0 665.1,256.0 671.0,256.0 676.8,256.0 682.7,256.0 688.5,256.0 694.4,256.0 700.2,256.0 706.0,256.0 711.9,256.0 717.7,256.0 723.6,256.0 729.4,256.0 735.2,256.0 741.1,256.0 741.1,256.0" fill="var(--site-a)" fill-opacity="0.18" stroke="none"/>
+<polyline points="46.0,256.0 51.8,255.9 57.7,255.5 63.5,254.1 69.4,250.2 75.2,237.7 81.0,220.2 86.9,191.1 92.7,155.5 98.6,151.9 104.4,133.8 110.3,124.3 116.1,99.5 121.9,69.6 127.8,64.7 133.6,26.1 139.5,43.0 145.3,114.3 151.1,176.7 157.0,222.8 162.8,241.2 168.7,249.7 174.5,254.6 180.3,255.4 186.2,256.0 192.0,256.0 197.9,256.0 203.7,256.0 209.5,256.0 215.4,256.0 221.2,256.0 227.1,256.0 232.9,256.0 238.8,256.0 244.6,256.0 250.4,256.0 256.3,256.0 262.1,256.0 268.0,256.0 273.8,256.0 279.6,256.0 285.5,256.0 291.3,256.0 297.2,256.0 303.0,256.0 308.8,256.0 314.7,256.0 320.5,256.0 326.4,256.0 332.2,256.0 338.1,256.0 343.9,256.0 349.7,256.0 355.6,256.0 361.4,256.0 367.3,256.0 373.1,256.0 378.9,256.0 384.8,256.0 390.6,256.0 396.5,256.0 402.3,256.0 408.1,256.0 414.0,256.0 419.8,256.0 425.7,256.0 431.5,256.0 437.3,256.0 443.2,256.0 449.0,256.0 454.9,256.0 460.7,256.0 466.6,256.0 472.4,256.0 478.2,256.0 484.1,256.0 489.9,256.0 495.8,256.0 501.6,256.0 507.4,256.0 513.3,256.0 519.1,256.0 525.0,256.0 530.8,256.0 536.6,256.0 542.5,256.0 548.3,256.0 554.2,256.0 560.0,256.0 565.8,256.0 571.7,256.0 577.5,256.0 583.4,256.0 589.2,256.0 595.1,256.0 600.9,256.0 606.7,256.0 612.6,256.0 618.4,256.0 624.3,256.0 630.1,256.0 635.9,256.0 641.8,256.0 647.6,256.0 653.5,256.0 659.3,256.0 665.1,256.0 671.0,256.0 676.8,256.0 682.7,256.0 688.5,256.0 694.4,256.0 700.2,256.0 706.0,256.0 711.9,256.0 717.7,256.0 723.6,256.0 729.4,256.0 735.2,256.0 741.1,256.0" fill="none" stroke="var(--site-a)" stroke-width="2"/>
+<polygon points="46.0,256.0 46.0,256.0 51.8,256.0 57.7,256.0 63.5,256.0 69.4,256.0 75.2,256.0 81.0,256.0 86.9,256.0 92.7,256.0 98.6,256.0 104.4,256.0 110.3,256.0 116.1,256.0 121.9,256.0 127.8,256.0 133.6,256.0 139.5,256.0 145.3,256.0 151.1,256.0 157.0,256.0 162.8,256.0 168.7,256.0 174.5,256.0 180.3,256.0 186.2,256.0 192.0,256.0 197.9,256.0 203.7,256.0 209.5,256.0 215.4,256.0 221.2,256.0 227.1,256.0 232.9,256.0 238.8,256.0 244.6,256.0 250.4,256.0 256.3,256.0 262.1,256.0 268.0,256.0 273.8,256.0 279.6,256.0 285.5,256.0 291.3,256.0 297.2,256.0 303.0,256.0 308.8,256.0 314.7,256.0 320.5,256.0 326.4,256.0 332.2,256.0 338.1,256.0 343.9,256.0 349.7,256.0 355.6,256.0 361.4,256.0 367.3,256.0 373.1,256.0 378.9,256.0 384.8,256.0 390.6,256.0 396.5,256.0 402.3,256.0 408.1,256.0 414.0,256.0 419.8,256.0 425.7,255.9 431.5,255.4 437.3,254.8 443.2,254.6 449.0,254.0 454.9,252.6 460.7,250.5 466.6,248.8 472.4,246.8 478.2,240.1 484.1,232.6 489.9,227.4 495.8,218.7 501.6,211.3 507.4,206.1 513.3,204.3 519.1,202.6 525.0,200.7 530.8,186.6 536.6,151.1 542.5,105.9 548.3,76.9 554.2,76.7 560.0,101.0 565.8,141.0 571.7,188.9 577.5,215.1 583.4,216.7 589.2,214.4 595.1,211.9 600.9,210.4 606.7,216.1 612.6,223.3 618.4,226.1 624.3,229.6 630.1,236.5 635.9,240.0 641.8,241.2 647.6,243.8 653.5,247.8 659.3,250.5 665.1,251.6 671.0,252.8 676.8,254.5 682.7,255.1 688.5,255.1 694.4,255.5 700.2,255.9 706.0,256.0 711.9,256.0 717.7,256.0 723.6,256.0 729.4,256.0 735.2,256.0 741.1,256.0 741.1,256.0" fill="var(--site-b)" fill-opacity="0.18" stroke="none"/>
+<polyline points="46.0,256.0 51.8,256.0 57.7,256.0 63.5,256.0 69.4,256.0 75.2,256.0 81.0,256.0 86.9,256.0 92.7,256.0 98.6,256.0 104.4,256.0 110.3,256.0 116.1,256.0 121.9,256.0 127.8,256.0 133.6,256.0 139.5,256.0 145.3,256.0 151.1,256.0 157.0,256.0 162.8,256.0 168.7,256.0 174.5,256.0 180.3,256.0 186.2,256.0 192.0,256.0 197.9,256.0 203.7,256.0 209.5,256.0 215.4,256.0 221.2,256.0 227.1,256.0 232.9,256.0 238.8,256.0 244.6,256.0 250.4,256.0 256.3,256.0 262.1,256.0 268.0,256.0 273.8,256.0 279.6,256.0 285.5,256.0 291.3,256.0 297.2,256.0 303.0,256.0 308.8,256.0 314.7,256.0 320.5,256.0 326.4,256.0 332.2,256.0 338.1,256.0 343.9,256.0 349.7,256.0 355.6,256.0 361.4,256.0 367.3,256.0 373.1,256.0 378.9,256.0 384.8,256.0 390.6,256.0 396.5,256.0 402.3,256.0 408.1,256.0 414.0,256.0 419.8,256.0 425.7,255.9 431.5,255.4 437.3,254.8 443.2,254.6 449.0,254.0 454.9,252.6 460.7,250.5 466.6,248.8 472.4,246.8 478.2,240.1 484.1,232.6 489.9,227.4 495.8,218.7 501.6,211.3 507.4,206.1 513.3,204.3 519.1,202.6 525.0,200.7 530.8,186.6 536.6,151.1 542.5,105.9 548.3,76.9 554.2,76.7 560.0,101.0 565.8,141.0 571.7,188.9 577.5,215.1 583.4,216.7 589.2,214.4 595.1,211.9 600.9,210.4 606.7,216.1 612.6,223.3 618.4,226.1 624.3,229.6 630.1,236.5 635.9,240.0 641.8,241.2 647.6,243.8 653.5,247.8 659.3,250.5 665.1,251.6 671.0,252.8 676.8,254.5 682.7,255.1 688.5,255.1 694.4,255.5 700.2,255.9 706.0,256.0 711.9,256.0 717.7,256.0 723.6,256.0 729.4,256.0 735.2,256.0 741.1,256.0" fill="none" stroke="var(--site-b)" stroke-width="2"/>
+<polygon points="46.0,256.0 46.0,256.0 51.8,256.0 57.7,256.0 63.5,256.0 69.4,256.0 75.2,256.0 81.0,256.0 86.9,256.0 92.7,256.0 98.6,256.0 104.4,256.0 110.3,256.0 116.1,256.0 121.9,255.9 127.8,255.9 133.6,255.9 139.5,255.8 145.3,255.8 151.1,255.8 157.0,255.7 162.8,255.7 168.7,255.7 174.5,255.7 180.3,255.7 186.2,255.5 192.0,255.4 197.9,255.2 203.7,254.9 209.5,254.5 215.4,254.1 221.2,253.6 227.1,253.0 232.9,252.2 238.8,251.2 244.6,250.2 250.4,249.1 256.3,247.9 262.1,246.7 268.0,245.4 273.8,244.0 279.6,242.4 285.5,240.6 291.3,238.5 297.2,236.3 303.0,234.2 308.8,232.5 314.7,231.2 320.5,230.3 326.4,229.7 332.2,229.4 338.1,229.5 343.9,230.0 349.7,230.6 355.6,231.0 361.4,231.0 367.3,230.5 373.1,229.5 378.9,228.3 384.8,227.1 390.6,226.0 396.5,225.0 402.3,223.9 408.1,222.8 414.0,222.0 419.8,221.6 425.7,221.8 431.5,222.7 437.3,224.0 443.2,225.4 449.0,226.7 454.9,227.7 460.7,228.8 466.6,229.8 472.4,230.8 478.2,231.7 484.1,232.3 489.9,232.6 495.8,232.5 501.6,232.4 507.4,232.4 513.3,232.5 519.1,232.9 525.0,233.2 530.8,233.4 536.6,233.2 542.5,232.5 548.3,231.5 554.2,230.3 560.0,229.1 565.8,228.2 571.7,227.6 577.5,227.6 583.4,228.1 589.2,229.2 595.1,230.6 600.9,232.1 606.7,233.5 612.6,234.6 618.4,235.5 624.3,236.2 630.1,236.8 635.9,237.6 641.8,238.5 647.6,239.5 653.5,240.6 659.3,241.6 665.1,242.4 671.0,243.3 676.8,244.4 682.7,245.8 688.5,247.2 694.4,248.6 700.2,249.8 706.0,250.7 711.9,251.4 717.7,251.9 723.6,252.3 729.4,252.6 735.2,252.9 741.1,253.1 741.1,256.0" fill="var(--site-c)" fill-opacity="0.18" stroke="none"/>
+<polyline points="46.0,256.0 51.8,256.0 57.7,256.0 63.5,256.0 69.4,256.0 75.2,256.0 81.0,256.0 86.9,256.0 92.7,256.0 98.6,256.0 104.4,256.0 110.3,256.0 116.1,256.0 121.9,255.9 127.8,255.9 133.6,255.9 139.5,255.8 145.3,255.8 151.1,255.8 157.0,255.7 162.8,255.7 168.7,255.7 174.5,255.7 180.3,255.7 186.2,255.5 192.0,255.4 197.9,255.2 203.7,254.9 209.5,254.5 215.4,254.1 221.2,253.6 227.1,253.0 232.9,252.2 238.8,251.2 244.6,250.2 250.4,249.1 256.3,247.9 262.1,246.7 268.0,245.4 273.8,244.0 279.6,242.4 285.5,240.6 291.3,238.5 297.2,236.3 303.0,234.2 308.8,232.5 314.7,231.2 320.5,230.3 326.4,229.7 332.2,229.4 338.1,229.5 343.9,230.0 349.7,230.6 355.6,231.0 361.4,231.0 367.3,230.5 373.1,229.5 378.9,228.3 384.8,227.1 390.6,226.0 396.5,225.0 402.3,223.9 408.1,222.8 414.0,222.0 419.8,221.6 425.7,221.8 431.5,222.7 437.3,224.0 443.2,225.4 449.0,226.7 454.9,227.7 460.7,228.8 466.6,229.8 472.4,230.8 478.2,231.7 484.1,232.3 489.9,232.6 495.8,232.5 501.6,232.4 507.4,232.4 513.3,232.5 519.1,232.9 525.0,233.2 530.8,233.4 536.6,233.2 542.5,232.5 548.3,231.5 554.2,230.3 560.0,229.1 565.8,228.2 571.7,227.6 577.5,227.6 583.4,228.1 589.2,229.2 595.1,230.6 600.9,232.1 606.7,233.5 612.6,234.6 618.4,235.5 624.3,236.2 630.1,236.8 635.9,237.6 641.8,238.5 647.6,239.5 653.5,240.6 659.3,241.6 665.1,242.4 671.0,243.3 676.8,244.4 682.7,245.8 688.5,247.2 694.4,248.6 700.2,249.8 706.0,250.7 711.9,251.4 717.7,251.9 723.6,252.3 729.4,252.6 735.2,252.9 741.1,253.1" fill="none" stroke="var(--site-c)" stroke-width="2"/>
+<text class="fx-axlabel" x="395" y="294" text-anchor="middle">commanded wrist rotation (deg)</text>
+<text class="fx-axlabel" transform="translate(16 135) rotate(-90)" text-anchor="middle">density</text>
+<text class="fx-lab" x="133.6" y="18.1" text-anchor="middle" style="fill:var(--site-a)">Site A</text>
+<text class="fx-lab" x="551.2" y="65.4" text-anchor="middle" style="fill:var(--site-b)">Site B</text>
+<text class="fx-lab" x="419.8" y="213.6" text-anchor="middle" style="fill:var(--site-c)">Site C</text>
+</svg>
+<svg class="fig-phone" viewBox="0 0 346 206.0" role="img" aria-label="wrist_roll action-target density per site">
+<line class="fx-grid" x1="35.7" x2="35.7" y1="10" y2="160.0"/>
+<text class="fx-tick" x="35.7" y="176.0" text-anchor="middle">&#8722;50</text>
+<line class="fx-grid" x1="134.7" x2="134.7" y1="10" y2="160.0"/>
+<text class="fx-tick" x="134.7" y="176.0" text-anchor="middle">0</text>
+<line class="fx-grid" x1="233.7" x2="233.7" y1="10" y2="160.0"/>
+<text class="fx-tick" x="233.7" y="176.0" text-anchor="middle">50</text>
+<line class="fx-grid" x1="332.7" x2="332.7" y1="10" y2="160.0"/>
+<text class="fx-tick" x="332.7" y="176.0" text-anchor="middle">100</text>
+<line class="fx-axis" x1="8" x2="332" y1="160.0" y2="160.0"/>
+<polygon points="8.0,160.0 8.0,160.0 10.7,159.9 13.5,159.7 16.2,158.8 18.9,156.4 21.6,148.7 24.3,137.8 27.1,119.8 29.8,97.7 32.5,95.5 35.2,84.3 38.0,78.4 40.7,63.0 43.4,44.5 46.1,41.4 48.8,17.5 51.6,28.0 54.3,72.2 57.0,110.8 59.7,139.4 62.4,150.8 65.2,156.1 67.9,159.1 70.6,159.6 73.4,160.0 76.1,160.0 78.8,160.0 81.5,160.0 84.2,160.0 87.0,160.0 89.7,160.0 92.4,160.0 95.1,160.0 97.9,160.0 100.6,160.0 103.3,160.0 106.0,160.0 108.7,160.0 111.5,160.0 114.2,160.0 116.9,160.0 119.6,160.0 122.3,160.0 125.1,160.0 127.8,160.0 130.5,160.0 133.2,160.0 135.9,160.0 138.7,160.0 141.4,160.0 144.2,160.0 146.9,160.0 149.6,160.0 152.3,160.0 155.0,160.0 157.8,160.0 160.5,160.0 163.2,160.0 165.9,160.0 168.6,160.0 171.4,160.0 174.1,160.0 176.8,160.0 179.5,160.0 182.2,160.0 185.0,160.0 187.7,160.0 190.4,160.0 193.1,160.0 195.8,160.0 198.6,160.0 201.3,160.0 204.1,160.0 206.8,160.0 209.5,160.0 212.2,160.0 214.9,160.0 217.7,160.0 220.4,160.0 223.1,160.0 225.8,160.0 228.5,160.0 231.3,160.0 234.0,160.0 236.7,160.0 239.4,160.0 242.1,160.0 244.9,160.0 247.6,160.0 250.3,160.0 253.0,160.0 255.7,160.0 258.5,160.0 261.2,160.0 263.9,160.0 266.6,160.0 269.4,160.0 272.1,160.0 274.8,160.0 277.6,160.0 280.3,160.0 283.0,160.0 285.7,160.0 288.4,160.0 291.2,160.0 293.9,160.0 296.6,160.0 299.3,160.0 302.0,160.0 304.8,160.0 307.5,160.0 310.2,160.0 312.9,160.0 315.6,160.0 318.4,160.0 321.1,160.0 323.8,160.0 326.5,160.0 329.2,160.0 332.0,160.0 332.0,160.0" fill="var(--site-a)" fill-opacity="0.18" stroke="none"/>
+<polyline points="8.0,160.0 10.7,159.9 13.5,159.7 16.2,158.8 18.9,156.4 21.6,148.7 24.3,137.8 27.1,119.8 29.8,97.7 32.5,95.5 35.2,84.3 38.0,78.4 40.7,63.0 43.4,44.5 46.1,41.4 48.8,17.5 51.6,28.0 54.3,72.2 57.0,110.8 59.7,139.4 62.4,150.8 65.2,156.1 67.9,159.1 70.6,159.6 73.4,160.0 76.1,160.0 78.8,160.0 81.5,160.0 84.2,160.0 87.0,160.0 89.7,160.0 92.4,160.0 95.1,160.0 97.9,160.0 100.6,160.0 103.3,160.0 106.0,160.0 108.7,160.0 111.5,160.0 114.2,160.0 116.9,160.0 119.6,160.0 122.3,160.0 125.1,160.0 127.8,160.0 130.5,160.0 133.2,160.0 135.9,160.0 138.7,160.0 141.4,160.0 144.2,160.0 146.9,160.0 149.6,160.0 152.3,160.0 155.0,160.0 157.8,160.0 160.5,160.0 163.2,160.0 165.9,160.0 168.6,160.0 171.4,160.0 174.1,160.0 176.8,160.0 179.5,160.0 182.2,160.0 185.0,160.0 187.7,160.0 190.4,160.0 193.1,160.0 195.8,160.0 198.6,160.0 201.3,160.0 204.1,160.0 206.8,160.0 209.5,160.0 212.2,160.0 214.9,160.0 217.7,160.0 220.4,160.0 223.1,160.0 225.8,160.0 228.5,160.0 231.3,160.0 234.0,160.0 236.7,160.0 239.4,160.0 242.1,160.0 244.9,160.0 247.6,160.0 250.3,160.0 253.0,160.0 255.7,160.0 258.5,160.0 261.2,160.0 263.9,160.0 266.6,160.0 269.4,160.0 272.1,160.0 274.8,160.0 277.6,160.0 280.3,160.0 283.0,160.0 285.7,160.0 288.4,160.0 291.2,160.0 293.9,160.0 296.6,160.0 299.3,160.0 302.0,160.0 304.8,160.0 307.5,160.0 310.2,160.0 312.9,160.0 315.6,160.0 318.4,160.0 321.1,160.0 323.8,160.0 326.5,160.0 329.2,160.0 332.0,160.0" fill="none" stroke="var(--site-a)" stroke-width="1.6"/>
+<polygon points="8.0,160.0 8.0,160.0 10.7,160.0 13.5,160.0 16.2,160.0 18.9,160.0 21.6,160.0 24.3,160.0 27.1,160.0 29.8,160.0 32.5,160.0 35.2,160.0 38.0,160.0 40.7,160.0 43.4,160.0 46.1,160.0 48.8,160.0 51.6,160.0 54.3,160.0 57.0,160.0 59.7,160.0 62.4,160.0 65.2,160.0 67.9,160.0 70.6,160.0 73.4,160.0 76.1,160.0 78.8,160.0 81.5,160.0 84.2,160.0 87.0,160.0 89.7,160.0 92.4,160.0 95.1,160.0 97.9,160.0 100.6,160.0 103.3,160.0 106.0,160.0 108.7,160.0 111.5,160.0 114.2,160.0 116.9,160.0 119.6,160.0 122.3,160.0 125.1,160.0 127.8,160.0 130.5,160.0 133.2,160.0 135.9,160.0 138.7,160.0 141.4,160.0 144.2,160.0 146.9,160.0 149.6,160.0 152.3,160.0 155.0,160.0 157.8,160.0 160.5,160.0 163.2,160.0 165.9,160.0 168.6,160.0 171.4,160.0 174.1,160.0 176.8,160.0 179.5,160.0 182.2,160.0 185.0,159.9 187.7,159.6 190.4,159.3 193.1,159.1 195.8,158.8 198.6,157.9 201.3,156.6 204.1,155.5 206.8,154.3 209.5,150.1 212.2,145.5 214.9,142.3 217.7,136.9 220.4,132.3 223.1,129.1 225.8,128.0 228.5,126.9 231.3,125.7 234.0,117.0 236.7,95.0 239.4,67.0 242.1,49.0 244.9,48.9 247.6,63.9 250.3,88.7 253.0,118.4 255.7,134.6 258.5,135.6 261.2,134.2 263.9,132.7 266.6,131.7 269.4,135.3 272.1,139.7 274.8,141.5 277.6,143.6 280.3,147.9 283.0,150.1 285.7,150.8 288.4,152.4 291.2,154.9 293.9,156.6 296.6,157.3 299.3,158.0 302.0,159.1 304.8,159.4 307.5,159.4 310.2,159.7 312.9,159.9 315.6,160.0 318.4,160.0 321.1,160.0 323.8,160.0 326.5,160.0 329.2,160.0 332.0,160.0 332.0,160.0" fill="var(--site-b)" fill-opacity="0.18" stroke="none"/>
+<polyline points="8.0,160.0 10.7,160.0 13.5,160.0 16.2,160.0 18.9,160.0 21.6,160.0 24.3,160.0 27.1,160.0 29.8,160.0 32.5,160.0 35.2,160.0 38.0,160.0 40.7,160.0 43.4,160.0 46.1,160.0 48.8,160.0 51.6,160.0 54.3,160.0 57.0,160.0 59.7,160.0 62.4,160.0 65.2,160.0 67.9,160.0 70.6,160.0 73.4,160.0 76.1,160.0 78.8,160.0 81.5,160.0 84.2,160.0 87.0,160.0 89.7,160.0 92.4,160.0 95.1,160.0 97.9,160.0 100.6,160.0 103.3,160.0 106.0,160.0 108.7,160.0 111.5,160.0 114.2,160.0 116.9,160.0 119.6,160.0 122.3,160.0 125.1,160.0 127.8,160.0 130.5,160.0 133.2,160.0 135.9,160.0 138.7,160.0 141.4,160.0 144.2,160.0 146.9,160.0 149.6,160.0 152.3,160.0 155.0,160.0 157.8,160.0 160.5,160.0 163.2,160.0 165.9,160.0 168.6,160.0 171.4,160.0 174.1,160.0 176.8,160.0 179.5,160.0 182.2,160.0 185.0,159.9 187.7,159.6 190.4,159.3 193.1,159.1 195.8,158.8 198.6,157.9 201.3,156.6 204.1,155.5 206.8,154.3 209.5,150.1 212.2,145.5 214.9,142.3 217.7,136.9 220.4,132.3 223.1,129.1 225.8,128.0 228.5,126.9 231.3,125.7 234.0,117.0 236.7,95.0 239.4,67.0 242.1,49.0 244.9,48.9 247.6,63.9 250.3,88.7 253.0,118.4 255.7,134.6 258.5,135.6 261.2,134.2 263.9,132.7 266.6,131.7 269.4,135.3 272.1,139.7 274.8,141.5 277.6,143.6 280.3,147.9 283.0,150.1 285.7,150.8 288.4,152.4 291.2,154.9 293.9,156.6 296.6,157.3 299.3,158.0 302.0,159.1 304.8,159.4 307.5,159.4 310.2,159.7 312.9,159.9 315.6,160.0 318.4,160.0 321.1,160.0 323.8,160.0 326.5,160.0 329.2,160.0 332.0,160.0" fill="none" stroke="var(--site-b)" stroke-width="1.6"/>
+<polygon points="8.0,160.0 8.0,160.0 10.7,160.0 13.5,160.0 16.2,160.0 18.9,160.0 21.6,160.0 24.3,160.0 27.1,160.0 29.8,160.0 32.5,160.0 35.2,160.0 38.0,160.0 40.7,160.0 43.4,159.9 46.1,159.9 48.8,159.9 51.6,159.9 54.3,159.9 57.0,159.9 59.7,159.8 62.4,159.8 65.2,159.8 67.9,159.8 70.6,159.8 73.4,159.7 76.1,159.6 78.8,159.5 81.5,159.3 84.2,159.1 87.0,158.8 89.7,158.5 92.4,158.1 95.1,157.6 97.9,157.0 100.6,156.4 103.3,155.7 106.0,155.0 108.7,154.2 111.5,153.4 114.2,152.6 116.9,151.6 119.6,150.5 122.3,149.2 125.1,147.8 127.8,146.5 130.5,145.4 133.2,144.6 135.9,144.1 138.7,143.7 141.4,143.5 144.2,143.6 146.9,143.9 149.6,144.3 152.3,144.5 155.0,144.5 157.8,144.2 160.5,143.6 163.2,142.8 165.9,142.1 168.6,141.4 171.4,140.8 174.1,140.1 176.8,139.4 179.5,138.9 182.2,138.7 185.0,138.8 187.7,139.4 190.4,140.2 193.1,141.0 195.8,141.8 198.6,142.5 201.3,143.1 204.1,143.8 206.8,144.4 209.5,144.9 212.2,145.3 214.9,145.5 217.7,145.4 220.4,145.4 223.1,145.4 225.8,145.4 228.5,145.7 231.3,145.9 234.0,146.0 236.7,145.9 239.4,145.4 242.1,144.8 244.9,144.1 247.6,143.3 250.3,142.8 253.0,142.4 255.7,142.4 258.5,142.7 261.2,143.4 263.9,144.3 266.6,145.2 269.4,146.1 272.1,146.7 274.8,147.3 277.6,147.7 280.3,148.1 283.0,148.6 285.7,149.2 288.4,149.8 291.2,150.5 293.9,151.1 296.6,151.6 299.3,152.1 302.0,152.8 304.8,153.7 307.5,154.5 310.2,155.4 312.9,156.2 315.6,156.7 318.4,157.1 321.1,157.5 323.8,157.7 326.5,157.9 329.2,158.1 332.0,158.2 332.0,160.0" fill="var(--site-c)" fill-opacity="0.18" stroke="none"/>
+<polyline points="8.0,160.0 10.7,160.0 13.5,160.0 16.2,160.0 18.9,160.0 21.6,160.0 24.3,160.0 27.1,160.0 29.8,160.0 32.5,160.0 35.2,160.0 38.0,160.0 40.7,160.0 43.4,159.9 46.1,159.9 48.8,159.9 51.6,159.9 54.3,159.9 57.0,159.9 59.7,159.8 62.4,159.8 65.2,159.8 67.9,159.8 70.6,159.8 73.4,159.7 76.1,159.6 78.8,159.5 81.5,159.3 84.2,159.1 87.0,158.8 89.7,158.5 92.4,158.1 95.1,157.6 97.9,157.0 100.6,156.4 103.3,155.7 106.0,155.0 108.7,154.2 111.5,153.4 114.2,152.6 116.9,151.6 119.6,150.5 122.3,149.2 125.1,147.8 127.8,146.5 130.5,145.4 133.2,144.6 135.9,144.1 138.7,143.7 141.4,143.5 144.2,143.6 146.9,143.9 149.6,144.3 152.3,144.5 155.0,144.5 157.8,144.2 160.5,143.6 163.2,142.8 165.9,142.1 168.6,141.4 171.4,140.8 174.1,140.1 176.8,139.4 179.5,138.9 182.2,138.7 185.0,138.8 187.7,139.4 190.4,140.2 193.1,141.0 195.8,141.8 198.6,142.5 201.3,143.1 204.1,143.8 206.8,144.4 209.5,144.9 212.2,145.3 214.9,145.5 217.7,145.4 220.4,145.4 223.1,145.4 225.8,145.4 228.5,145.7 231.3,145.9 234.0,146.0 236.7,145.9 239.4,145.4 242.1,144.8 244.9,144.1 247.6,143.3 250.3,142.8 253.0,142.4 255.7,142.4 258.5,142.7 261.2,143.4 263.9,144.3 266.6,145.2 269.4,146.1 272.1,146.7 274.8,147.3 277.6,147.7 280.3,148.1 283.0,148.6 285.7,149.2 288.4,149.8 291.2,150.5 293.9,151.1 296.6,151.6 299.3,152.1 302.0,152.8 304.8,153.7 307.5,154.5 310.2,155.4 312.9,156.2 315.6,156.7 318.4,157.1 321.1,157.5 323.8,157.7 326.5,157.9 329.2,158.1 332.0,158.2" fill="none" stroke="var(--site-c)" stroke-width="1.6"/>
+<text class="fx-lab" x="48.8" y="18.5" text-anchor="middle" style="fill:var(--site-a)">Site A</text>
+<text class="fx-lab" x="243.5" y="41.9" text-anchor="middle" style="fill:var(--site-b)">Site B</text>
+<text class="fx-lab" x="182.2" y="133.7" text-anchor="middle" style="fill:var(--site-c)">Site C</text>
+<text class="fx-axlabel" x="170.0" y="198.0" text-anchor="middle">commanded wrist rotation (deg)</text>
+</svg>
+      </div>
+      <figcaption class="cap">How often each wrist rotation angle (<code>wrist_roll</code>) is commanded in each site's demonstrations, all six tasks pooled. Sites A and B lie on opposite sides of zero with no overlap; 101.8&deg; is how far, on average, Site A's angles would have to move to match Site B's. Only this pair is measured: Site C's angles spread widely and overlap both.</figcaption>
+    </figure>
+        <p class="rx-found"><b>What we found.</b> We found that Sites A and B command wrist rotations on opposite sides of zero, with no overlap. This is the likely cause of the real-arm gap; we have not tested it directly.</p>
+      </div>
+    </div>
+  </section>
+
+  
+  <section id="testbed" aria-labelledby="testbed-h">
+    <h2 id="testbed-h">Testbed</h2>
+    <p class="lede">We built Decent-VLA, the software that ran these experiments. We released its LIBERO experiments as part of NVIDIA FLARE, NVIDIA's open-source federated-learning framework, at <a href="https://github.com/NVIDIA/NVFlare/tree/main/research/decent-vla" target="_blank" rel="noopener">research/decent-vla</a>. We will release the full framework, which also runs on Flower (another federated-learning framework) or on one machine, and covers the real-robot and LIBERO-PRO experiments.</p>
+    <p class="prose">Each experiment is one short configuration file like this one, which we run with one command:</p>
+    
+    <div class="code-row">
+  <pre class="code" aria-label="Example experiment configuration"><span class="k">name:</span> <span class="s">smolvla_libero_fl</span>  <span class="c"># one experiment = one file</span>
+<span class="k">backend:</span>                 <span class="c"># policy axis: which VLA</span>
+  <span class="k">name:</span> <span class="s">lerobot</span>          <span class="c">#   smolvla | pi05 | groot ...</span>
+  <span class="k">lora:</span> {<span class="k">r:</span> <span class="n">64</span>, <span class="k">alpha:</span> <span class="n">128</span>}
+<span class="k">data:</span>
+  <span class="k">repo_id:</span> <span class="s">HuggingFaceVLA/libero</span>
+  <span class="k">partitioning:</span>
+    <span class="k">scheme:</span> <span class="s">task_round_robin</span>  <span class="c"># deterministic split</span>
+    <span class="k">num_clients:</span> <span class="n">8</span>
+<span class="k">fl:</span>
+  <span class="k">execution:</span> <span class="s">flower</span>      <span class="c"># local | flower | nvflare</span>
+  <span class="k">strategy:</span> {<span class="k">name:</span> <span class="s">fedavg</span>}  <span class="c"># | fedadam | fedprox</span>
+  <span class="k">rounds:</span> <span class="n">100</span>
+  <span class="k">local_steps:</span> <span class="n">250</span>
+<span class="k">eval:</span>
+  <span class="k">benchmark:</span> {<span class="k">name:</span> <span class="s">libero</span>}
+  <span class="k">n_episodes_per_task:</span> <span class="n">10</span>
+
+<span class="c c-prompt">$</span> decent-vla run config.yaml</pre>
+      <dl class="facts">
+        <dt>backend</dt><dd>the code library that loads and trains the VLA (openpi, lerobot or groot, the VLAs' own codebases), and an optional LoRA adapter</dd>
+        <dt>data</dt><dd>the dataset, and how its tasks are split among clients</dd>
+        <dt>fl</dt><dd>where clients run (one process, Flower or NVIDIA FLARE), how updates are merged, rounds and local steps</dd>
+        <dt>eval</dt><dd>the benchmark, and episodes per task</dd>
+        <dt>format</dt><dd>the framework's own; the released NVIDIA FLARE code is configured separately</dd>
+      </dl>
+    </div>
+  </section>
+
+  
+  
+  <section id="open" aria-labelledby="open-h">
+    <h2 id="open-h">Open problems</h2>
+    <p class="prose">Federation that shrinks the updates without costing extra rounds; a merge method that beats FedAvg for pretrained VLAs; and federation across real sites whose arms and operators produce different actions.</p>
+  </section>
+
+  
+  <section id="bibtex" aria-labelledby="bib-h">
+    <h2 id="bib-h">BibTeX</h2>
+    <div class="bib">
+      <button class="copy" type="button" data-copy="bib-text" hidden>Copy</button>
+<pre class="code" id="bib-text">@misc{duan2026decentvla,
+  title         = {An Empirical Study and Open Testbed for Federated
+                   Fine-Tuning of Vision-Language-Action Models},
+  author        = {Duan, Zhekai and Xie, Kevin Ziyang and Tan, Xinyu and
+                   Geng, Shikai and Zhou, Chengxu and Kompella, Ramana and
+                   Liu, Gaowen and Lu, Chris Xiaoxuan},
+  year          = {2026},
+  eprint        = {2609.22973},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2609.22973}
+}</pre>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="foot">
+    
+    <p>This work was sponsored by NVIDIA and Cisco. Experiments were run on Isambard-AI, part of the UK's AI Research Resource, funded by UK Research and Innovation [ST/AIRR/I-A-I/1023].</p>
+    <div class="foot-row">
+      <div class="foot-links">
+        <a href="https://github.com/NVIDIA/NVFlare/tree/main/research/decent-vla" target="_blank" rel="noopener">Decent-VLA in NVIDIA FLARE</a>
+        <a href="#title">Back to top</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="js/page.js"></script>
+<script src="js/story.js"></script>
+</body>
+</html>
