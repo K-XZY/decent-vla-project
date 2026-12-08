@@ -445,9 +445,19 @@
     { vids: stage.querySelectorAll('#st-c2 video'), on: function (t) { return t >= T5; } },
     { vids: stage.querySelectorAll('#st-libero-eval video, #st-so101-eval video'), on: function (t) { return t < 3.2 || t >= T5 + 0.3; } }
   ];
+  // Pause every stage clip while the stage is off screen or the tab is hidden, so an open page costs no CPU.
+  var stageSeen = true, lastT = 0;
+  function seen() { return stageSeen && !document.hidden; }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) {
+      stageSeen = es[es.length - 1].isIntersecting; videos(lastT);
+    }).observe(stage);
+  }
+  document.addEventListener('visibilitychange', function () { videos(lastT); });
   function videos(t) {
+    lastT = t;
     groups.forEach(function (g) {
-      var on = g.on(t) && !reduce;
+      var on = g.on(t) && !reduce && seen();
       g.vids.forEach(function (v) {
         if (on && v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
         else if (!on && !v.paused) v.pause();
